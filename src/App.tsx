@@ -790,23 +790,23 @@ function App() {
                 </div>
                 <div className="flex items-center justify-center gap-4">
                   <button
-                    aria-label="追加の減点を1.00増やす"
+                    aria-label="追加の減点を1.00減らす"
                     className="min-h-11 w-12 rounded-xl bg-slate-100 text-lg font-black text-slate-700"
-                    onClick={() => setDeductionExtra((value) => Math.min(10, value + 1))}
+                    onClick={() => setDeductionExtra((value) => Math.max(0, value - 1))}
                     type="button"
                   >
-                    −
+                    +
                   </button>
                   <output className="min-w-20 text-center font-mono text-xl font-black text-coral">
                     -{deductionExtra.toFixed(2)}
                   </output>
                   <button
-                    aria-label="追加の減点を1.00減らす"
+                    aria-label="追加の減点を1.00増やす"
                     className="min-h-11 w-12 rounded-xl bg-coral text-lg font-black text-white"
-                    onClick={() => setDeductionExtra((value) => Math.max(0, value - 1))}
+                    onClick={() => setDeductionExtra((value) => Math.min(10, value + 1))}
                     type="button"
                   >
-                    +
+                    −
                   </button>
                 </div>
                 <p className="mb-0 mt-2 text-center font-mono text-[9px] font-bold text-muted">
