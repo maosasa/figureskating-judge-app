@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SKATE JUDGE LIVE! - グランプリファイナル採点体験モック</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandCyan: '#03AED2',
+            brandYellow: '#F8DE22',
+            brandOrange: '#F45B26',
+            brandMagenta: '#D12052',
+            iceBg: '#F0F9FF',
+            inkDark: '#1E293B',
+          },
+          fontFamily: {
+            display: ['"Fredoka"', '"M PLUS Rounded 1c"', 'sans-serif'],
+            body: ['"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          boxShadow: {
+            'game': '0 4px 0 0 rgba(30, 41, 59, 0.14)',
+            'game-lg': '0 6px 0 0 rgba(30, 41, 59, 0.2)',
+            'btn-cyan': '0 3px 0 0 #0284A8',
+            'btn-orange': '0 3px 0 0 #C2410C',
+            'btn-magenta': '0 3px 0 0 #9F1239',
+            'btn-yellow': '0 3px 0 0 #CA8A04',
+            'btn-slate': '0 3px 0 0 #0F172A',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 50%, #E0E7FF 100%);
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .game-btn {
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+    .game-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 0 rgba(30, 41, 59, 0.2) !important;
+    }
+
+    .phone-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .phone-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phone-scroll::-webkit-scrollbar-thumb {
+      background: rgba(3, 174, 210, 0.35);
+      border-radius: 9999px;
+    }
+
+    @keyframes scorePop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12); color: #F8DE22; }
+      100% { transform: scale(1); }
+    }
+    .animate-score-pop {
+      animation: scorePop 0.25s ease-out;
+    }
+
+    input[type="range"].game-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      border-radius: 9999px;
+      background: #E2E8F0;
+      outline: none;
+    }
+    input[type="range"].game-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #03AED2;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-0 sm:p-4">
+
+  <!-- スマホ枠コンテナ -->
+  <div id="app-shell" class="w-full max-w-[440px] h-[100dvh] sm:h-[850px] bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden relative">
+
+    <!-- =====================================================================
+         SCREEN 1: 大会・選手選択画面（ロビー）
+    ====================================================================== -->
+    <div id="screen-lobby" class="flex-1 flex flex-col overflow-hidden">
+      <header class="bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
+        <div class="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full"></div>
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="inline-block bg-brandYellow text-slate-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider uppercase mb-1 shadow-sm">
+              FAN JUDGE SIMULATOR
+            </span>
+            <h1 class="font-display text-2xl font-bold tracking-tight flex items-center gap-2">
+              <i class="fa-solid fa-person-skating text-brandYellow"></i>
+              SKATE JUDGE!
+            </h1>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-bold bg-white/20 px-2.5 py-1 rounded-xl backdrop-blur-sm">
+              GPファイナル 2026
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- カテゴリ＆セグメント選択バー -->
+      <div class="px-4 pt-3 pb-2 shrink-0 space-y-2">
+        <div class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-sky-100">
+          <button onclick="selectCategory('JUNIOR_MEN')" data-cat="JUNIOR_MEN" class="cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition text-slate-500 hover:bg-slate-100">Jr MEN</button>
+          <button onclick="selectCategory('JUNIOR_WOMEN')" data-cat="JUNIOR_WOMEN" class="cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition text-slate-500 hover:bg-slate-100">Jr WOMEN</button>
+          <button onclick="selectCategory('MEN')" data-cat="MEN" class="cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition bg-brandCyan text-white shadow-sm">MEN</button>
+          <button onclick="selectCategory('WOMEN')" data-cat="WOMEN" class="cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition text-slate-500 hover:bg-slate-100">WOMEN</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex bg-white p-1 rounded-xl shadow-sm border border-sky-100 flex-1">
+            <button onclick="selectSegment('SP')" data-seg="SP" class="seg-btn flex-1 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-500">SHORT (SP)</button>
+            <button onclick="selectSegment('FS')" data-seg="FS" class="seg-btn flex-1 py-1.5 rounded-lg text-xs font-extrabold transition bg-brandOrange text-white shadow-sm">FREE (FS)</button>
+          </div>
+          <div class="text-[11px] font-bold text-slate-500 bg-white px-3 py-2 rounded-xl border border-sky-100">
+            <i class="fa-solid fa-users text-brandCyan mr-1"></i>出場選手
+          </div>
+        </div>
+      </div>
+
+      <!-- 滑走順リスト -->
+      <div class="flex-1 overflow-y-auto phone-scroll px-4 pb-6 space-y-3" id="skater-list">
+        <p class="rounded-2xl bg-white p-4 text-center text-xs font-bold text-slate-500">大会データを読み込んでいます…</p>
+      </div>
+
+      <footer class="bg-white/90 border-t border-sky-100 px-4 py-2 text-[10px] text-slate-500 text-center shrink-0">
+        ※本アプリはISU及び大会公式とは無関係の非公式ファン体験アプリです。
+      </footer>
+    </div>
+
+    <!-- =====================================================================
+         SCREEN 2: メイン採点画面（上部固定要素変更パッド ＋ 下部GOE採点リスト）
+    ====================================================================== -->
+    <div id="screen-judge" class="hidden flex-1 flex flex-col overflow-hidden">
+
+      <!-- 上部固定ヘッダー（スコア表示 ＋ 常設・要素変更コマンドパッド） -->
+      <header class="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2">
+        <!-- 1段目：戻る・選手名・リアルタイム合計スコア -->
+        <div class="flex items-center justify-between gap-1.5">
+          <button onclick="goLobby()" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 px-2.5 py-1.5 rounded-xl flex items-center gap-1 shrink-0">
+            <i class="fa-solid fa-chevron-left"></i> 一覧
+          </button>
+
+          <div class="min-w-0 flex-1 text-center">
+            <div class="font-extrabold text-xs truncate">
+              <span id="judge-skater-flag"></span>
+              <span id="judge-skater-name">選手を選択</span>
+              <span id="judge-segment-badge" class="ml-1 text-[9px] bg-brandOrange text-white px-1.5 py-0.5 rounded-full">FS</span>
+            </div>
+            <div class="flex items-center justify-center gap-2 text-[10px] font-bold text-slate-300 mt-0.5">
+              <span>TES <strong id="live-tes" class="text-brandCyan font-display text-xs">0.00</strong></span>
+              <span>/</span>
+              <span>PCS <strong id="live-pcs" class="text-brandYellow font-display text-xs">0.00</strong></span>
+              <span>/</span>
+              <span class="text-white bg-brandMagenta px-1.5 py-0.2 rounded">TOT <strong id="live-total" class="font-display text-xs">0.00</strong></span>
+            </div>
+          </div>
+
+          <button onclick="resetCurrentScore()" title="全リセット" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl shrink-0">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+
+        <!-- 2段目：TES / PCS タブ切り替え -->
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="switchJudgeTab('TES')" id="tab-btn-tes" class="py-1.5 rounded-xl text-xs font-extrabold bg-brandCyan text-white shadow-btn-cyan transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-bolt"></i> 技術要素 (TES)
+          </button>
+          <button onclick="switchJudgeTab('PCS')" id="tab-btn-pcs" class="py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-sliders"></i> PCS・減点
+          </button>
+        </div>
+
+        <!-- 3段目：【常設・要素変更コマンドパッド】（TESタブ選択時に表示） -->
+        <div id="header-element-editor" class="bg-slate-800/95 rounded-2xl p-2.5 border-2 border-brandCyan/60 space-y-2">
+          <!-- 選択中要素のステータス行 -->
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span id="editor-target-order" class="bg-brandYellow text-slate-900 font-display font-black text-xs px-2 py-0.5 rounded-lg shrink-0">#1</span>
+              <div id="editor-live-code" class="font-display font-bold text-base text-white truncate">
+                4Lz
+              </div>
+              <span id="editor-live-bv" class="text-[11px] font-bold text-brandCyan bg-slate-900 px-2 py-0.5 rounded-md shrink-0">
+                BV 11.50
+              </span>
+            </div>
+
+            <!-- 修正アクションボタン（1つ削除・後半1.1x・予定に戻す） -->
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btn-toggle-half" onclick="toggleSecondHalf()" class="game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-slate-700 text-slate-300 border border-slate-600" title="後半1.1倍ボーナス切替">
+                x1.1
+              </button>
+              <button id="btn-backspace-jump" onclick="deleteLastJump()" class="game-btn text-[11px] font-extrabold px-2 py-1 rounded-lg bg-brandOrange text-white shadow-btn-orange flex items-center gap-1" title="末尾のジャンプを1つ削除">
+                <i class="fa-solid fa-delete-left"></i> 1つ削除
+              </button>
+              <button onclick="revertElementToPlanned()" class="game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600" title="予定要素に戻す">
+                予定に戻す
+              </button>
+            </div>
+          </div>
+
+          <!-- パターンA：ジャンプ要素用コマンドボタン（回転数 0〜5 ＋ 種類 7種） -->
+          <div id="editor-jump-controls" class="space-y-1.5">
+            <!-- 回転数行 -->
+            <div class="grid grid-cols-6 gap-1" id="header-rot-btns">
+              <!-- JS生成 -->
+            </div>
+            <!-- ジャンプ種類行 -->
+            <div class="grid grid-cols-7 gap-1" id="header-type-btns">
+              <!-- JS生成 -->
+            </div>
+          </div>
+
+          <!-- パターンB：スピン・ステップ要素用レベル変更ボタン -->
+          <div id="editor-level-controls" class="hidden space-y-1">
+            <div class="text-[10px] font-bold text-slate-400">レベル変更 (B / 1 / 2 / 3 / 4)</div>
+            <div class="grid grid-cols-5 gap-1.5" id="header-level-btns">
+              <!-- JS生成 -->
+            </div>
+            <button id="btn-toggle-v" onclick="toggleVMark()" class="hidden game-btn w-full py-1.5 rounded-lg text-[10px] font-extrabold bg-slate-700 text-slate-300 border border-slate-600">V マーク: OFF</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- タブコンテンツ1: TES（エレメンツリスト＆GOE操作） -->
+      <div id="judge-panel-tes" class="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-2.5">
+        <div id="elements-container" class="space-y-2.5 pb-4">
+          <!-- JSで要素カードを生成 -->
+        </div>
+      </div>
+
+      <!-- タブコンテンツ2: PCS ＆ 減点 -->
+      <div id="judge-panel-pcs" class="hidden flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4">
+        <div class="bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h3 class="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brandYellow text-slate-900 flex items-center justify-center text-xs font-black">PCS</span>
+              演技構成点 (0.25刻み)
+            </h3>
+            <span id="pcs-factor-label" class="text-xs font-extrabold text-brandCyan bg-sky-50 px-2.5 py-1 rounded-lg">係数: ×3.33</span>
+          </div>
+
+          <!-- CO -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-extrabold text-sm text-slate-800">CO 構成</span>
+                <span class="text-[11px] text-slate-400 block">Composition</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustPcs('co', -0.25)" class="game-btn w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700">-</button>
+                <span id="pcs-val-co" class="font-display text-xl font-bold text-brandCyan w-14 text-center">8.50</span>
+                <button onclick="adjustPcs('co', 0.25)" class="game-btn w-8 h-8 rounded-xl bg-sky-100 hover:bg-sky-200 font-black text-brandCyan">+</button>
+              </div>
+            </div>
+            <input type="range" id="pcs-slider-co" min="0.25" max="10" step="0.25" value="8.50" oninput="setPcsFromSlider('co', this.value)" class="game-slider w-full">
+          </div>
+
+          <!-- PR -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-extrabold text-sm text-slate-800">PR プレゼンテーション</span>
+                <span class="text-[11px] text-slate-400 block">Presentation</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustPcs('pr', -0.25)" class="game-btn w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700">-</button>
+                <span id="pcs-val-pr" class="font-display text-xl font-bold text-brandOrange w-14 text-center">8.50</span>
+                <button onclick="adjustPcs('pr', 0.25)" class="game-btn w-8 h-8 rounded-xl bg-orange-100 hover:bg-orange-200 font-black text-brandOrange">+</button>
+              </div>
+            </div>
+            <input type="range" id="pcs-slider-pr" min="0.25" max="10" step="0.25" value="8.50" oninput="setPcsFromSlider('pr', this.value)" class="game-slider w-full">
+          </div>
+
+          <!-- SK -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex justify-between items-center">
+              <div>
+                <span class="font-extrabold text-sm text-slate-800">SK スケーティング技術</span>
+                <span class="text-[11px] text-slate-400 block">Skating Skills</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="adjustPcs('sk', -0.25)" class="game-btn w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700">-</button>
+                <span id="pcs-val-sk" class="font-display text-xl font-bold text-brandMagenta w-14 text-center">8.50</span>
+                <button onclick="adjustPcs('sk', 0.25)" class="game-btn w-8 h-8 rounded-xl bg-rose-100 hover:bg-rose-200 font-black text-brandMagenta">+</button>
+              </div>
+            </div>
+            <input type="range" id="pcs-slider-sk" min="0.25" max="10" step="0.25" value="8.50" oninput="setPcsFromSlider('sk', this.value)" class="game-slider w-full">
+          </div>
+        </div>
+
+        <!-- 減点（Deductions）カード -->
+        <div class="bg-white rounded-3xl p-4 shadow-game border-2 border-rose-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-brandMagenta text-white flex items-center justify-center text-xs font-black">DED</span>
+              減点（転倒・時間超過など）
+            </h3>
+            <span id="deduction-display" class="font-display text-lg font-bold text-brandMagenta">0.00</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2">
+            <button onclick="setDeduction(0)" data-ded="0" class="ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-slate-800 text-white shadow-sm">なし (0)</button>
+            <button onclick="setDeduction(-1)" data-ded="-1" class="ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-rose-50 text-brandMagenta border border-rose-200">転倒1 (-1.0)</button>
+            <button onclick="setDeduction(-2)" data-ded="-2" class="ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-rose-50 text-brandMagenta border border-rose-200">転倒2 (-2.0)</button>
+            <button onclick="setDeduction(-3)" data-ded="-3" class="ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-rose-50 text-brandMagenta border border-rose-200">-3.0</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下部固定アクションバー -->
+      <div class="bg-white border-t border-sky-100 px-3.5 py-2.5 shrink-0">
+        <button onclick="submitScore()" class="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide">
+          <i class="fa-solid fa-paper-plane"></i>
+          採点を確定して結果・統計を見る！
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         SCREEN 3: リザルト＆みんなとの統計比較画面
+    ====================================================================== -->
+    <div id="screen-result" class="hidden flex-1 flex flex-col overflow-hidden">
+      <header class="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
+        <span class="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
+          JUDGING COMPLETE!
+        </span>
+        <h2 id="res-skater-title" class="font-extrabold text-base">採点結果</h2>
+      </header>
+
+      <div class="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-3.5">
+        <!-- スコアカード -->
+        <div class="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200">
+          <div class="text-center pb-3 border-b border-dashed border-slate-200">
+            <div class="text-[11px] font-extrabold text-slate-400">YOUR TOTAL SCORE</div>
+            <div id="res-my-total" class="font-display text-4xl font-bold text-slate-900 my-0.5">205.40</div>
+            <div class="flex justify-center gap-2 text-xs font-bold mt-2">
+              <span class="bg-sky-50 text-brandCyan px-2.5 py-1 rounded-lg">TES: <strong id="res-my-tes">112.40</strong></span>
+              <span class="bg-amber-50 text-amber-600 px-2.5 py-1 rounded-lg">PCS: <strong id="res-my-pcs">93.00</strong></span>
+              <span class="bg-rose-50 text-brandMagenta px-2.5 py-1 rounded-lg">DED: <strong id="res-my-ded">0.00</strong></span>
+            </div>
+          </div>
+
+          <!-- みんなの統計（5分更新バッチ想定） -->
+          <div class="pt-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                <i class="fa-solid fa-chart-simple text-brandCyan"></i> 統計（5分遅延想定）
+              </span>
+              <span class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                ユーザー統計は未接続
+              </span>
+            </div>
+
+            <div class="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-slate-400">全ユーザー平均 TOTAL</div>
+                <div id="res-avg-total" class="font-display text-xl font-bold text-slate-700">未集計</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] font-bold text-slate-400">                集計状況</div>
+                <div id="res-diff-badge" class="inline-block font-display text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-700">
+                  共有統計は未接続
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 要素ごとのGOE比較＆変更率リスト -->
+        <div class="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5">
+          <h3 class="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-ranking-star text-brandOrange"></i>
+            要素別：あなたのGOE
+          </h3>
+          <div id="res-elements-comparison" class="space-y-2">
+            <!-- JS生成 -->
+          </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="space-y-2 pb-4">
+          <button onclick="shareScore()" class="game-btn w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs shadow-game flex items-center justify-center gap-2">
+            <i class="fa-brands fa-x-twitter"></i> 採点カードをシェアする
+          </button>
+          <button onclick="goLobby()" class="game-btn w-full py-3 rounded-2xl bg-brandCyan text-white font-extrabold text-xs shadow-btn-cyan flex items-center justify-center gap-2">
+            <i class="fa-solid fa-list-ol"></i> 次の選手を採点する
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast-msg" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap border border-slate-700">
+      メッセージ
+    </div>
+
+  </div>
+
+  <!-- =====================================================================
+       JAVASCRIPT: SOV基礎点テーブル・モックデータ・常設コマンドパッド制御
+  ====================================================================== -->
+  <script>
+    // 1. SOV（基礎点・GOE係数）マスター
+    let SOV_TABLE = {};
+    let MOCK_ENTRIES = [];
+
+    // アプリ状態管理
+    let state = {
+      category: 'MEN',
+      segment: 'FS',
+      currentEntry: null,
+      workingElements: [],
+      selectedIndex: 0,      // 現在ヘッダーの編集対象となっている要素インデックス
+      pendingRot: null,      // 入力途中の回転数 (1〜5)
+      pendingType: null,     // 入力途中のジャンプ種類 ('T','S','Lo','F','Lz','A','Eu')
+      pcs: { co: 8.50, pr: 8.50, sk: 8.50 },
+      deduction: 0
+    };
+
+    // =====================================================================
+    // 要素コード＆得点計算ヘルパー
+    // =====================================================================
+    function formatSingleJumpCode(j) {
+      if (j.type === 'Eu') return 'Eu';
+      return `${j.rot}${j.type}`;
+    }
+
+    function getElementCode(el) {
+      if (el.category !== 'JUMP') {
+        return `${el.basePrefix}${el.level}${el.vMark ? 'V' : ''}`;
+      }
+      if (!el.jumps || el.jumps.length === 0) {
+        return '未設定';
+      }
+      if (el.jumps[0].rot === 0) {
+        return '0 (抜け)';
+      }
+      return el.jumps.map(j => formatSingleJumpCode(j)).join('+');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function parsePlannedElement(entryId, planned) {
+      const common = {
+        order: Number(planned.order),
+        category: planned.category,
+        isSecondHalf: Boolean(planned.is_second_half),
+        goe: 0,
+        avgGoe: null
+      };
+      if (!Number.isInteger(common.order) || !planned.default_code) {
+        throw new Error(`エントリー ${entryId} の予定要素データが不正です。`);
+      }
+
+      if (planned.category === 'JUMP') {
+        const jumps = planned.default_code.split('+').map(code => {
+          if (code === 'Eu') return { rot: null, type: 'Eu' };
+          const match = /^([0-5])(A|S|T|Lo|F|Lz)$/.exec(code);
+          if (!match) throw new Error(`未対応のジャンプコードです: ${code}`);
+          return { rot: Number(match[1]), type: match[2] };
+        });
+        if (jumps.length > 3) throw new Error(`3連続を超える予定要素です: ${planned.default_code}`);
+        return { ...common, jumps };
+      }
+
+      const match = /^([A-Za-z]+)(B|[1-4])(V?)$/.exec(planned.default_code);
+      if (!match) throw new Error(`未対応の要素コードです: ${planned.default_code}`);
+      return {
+        ...common,
+        basePrefix: match[1],
+        level: match[2],
+        vMark: match[3] === 'V'
+      };
+    }
+
+    function normalizeEntries(payload) {
+      if (!Array.isArray(payload?.competition?.schedule) || !Array.isArray(payload.entries) || payload.entries.length !== 48) {
+        throw new Error('GPFエントリーデータの形式または件数（48件）が正しくありません。');
+      }
+      const validCategories = new Set(['JUNIOR_MEN', 'JUNIOR_WOMEN', 'MEN', 'WOMEN']);
+      return payload.entries.map(entry => {
+        if (
+          typeof entry.id !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(entry.id) ||
+          !validCategories.has(entry.category) || !['SP', 'FS'].includes(entry.segment) ||
+          !Array.isArray(entry.planned_elements) || typeof entry.skater_name !== 'string'
+        ) {
+          throw new Error(`エントリー ${entry.id || '(IDなし)'} の必須データがありません。`);
+        }
+        const pcsFactor = Number(entry.pcs_factor);
+        const order = Number(entry.starting_order);
+        if (!Number.isFinite(pcsFactor) || pcsFactor <= 0 || !Number.isInteger(order)) {
+          throw new Error(`エントリー ${entry.id} のPCS係数または滑走順が不正です。`);
+        }
+        return {
+          id: entry.id,
+          category: entry.category,
+          segment: entry.segment,
+          order,
+          flag: entry.country || '',
+          club: entry.country || '',
+          name: entry.skater_name,
+          nameEn: entry.skater_name_en || '',
+          pcsFactor,
+          programMusic: entry.program_music || '',
+          personalBest: entry.personal_best || {},
+          scheduledStartAt: entry.scheduled_start_at || '',
+          elements: entry.planned_elements.map(element => parsePlannedElement(entry.id, element))
+        };
+      });
+    }
+
+    function calcElementBaseAndGoe(el) {
+      if (el.category !== 'JUMP') {
+        const code = getElementCode(el);
+        let info = SOV_TABLE[code];
+        if (!info && el.category === 'SPIN' && el.vMark) {
+          const regular = SOV_TABLE[`${el.basePrefix}${el.level}`];
+          if (regular) info = { bv: Math.round(regular.bv * 75) / 100, goe: regular.goe };
+        }
+        info = info || { bv: 0, goe: 0 };
+        const goeVal = +(info.goe * el.goe).toFixed(2);
+        return { bv: info.bv, goeVal, total: Math.max(0, +(info.bv + goeVal).toFixed(2)) };
+      }
+
+      if (!el.jumps || el.jumps.length === 0 || el.jumps[0].rot === 0) {
+        return { bv: 0.00, goeVal: 0.00, total: 0.00 };
+      }
+
+      let rawBvSum = 0;
+      let maxGoeFactor = 0;
+      el.jumps.forEach(j => {
+        const code = formatSingleJumpCode(j);
+        const info = SOV_TABLE[code] || { bv: 0, goe: 0 };
+        rawBvSum += info.bv;
+        if (info.goe > maxGoeFactor) maxGoeFactor = info.goe;
+      });
+
+      const bv = +(el.isSecondHalf ? rawBvSum * 1.1 : rawBvSum).toFixed(2);
+      const goeVal = +(maxGoeFactor * el.goe).toFixed(2);
+      const total = Math.max(0, +(bv + goeVal).toFixed(2));
+      return { bv, goeVal, total };
+    }
+
+    // =====================================================================
+    // SCREEN 1: ロビー画面
+    // =====================================================================
+    function selectCategory(cat) {
+      state.category = cat;
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.className = btn.dataset.cat === cat
+          ? 'cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition bg-brandCyan text-white shadow-sm'
+          : 'cat-btn py-1.5 rounded-xl text-[10px] font-extrabold transition text-slate-500 hover:bg-slate-100';
+      });
+      renderSkaterList();
+    }
+
+    function selectSegment(seg) {
+      state.segment = seg;
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.className = btn.dataset.seg === seg
+          ? 'seg-btn flex-1 py-1.5 rounded-lg text-xs font-extrabold transition bg-brandOrange text-white shadow-sm'
+          : 'seg-btn flex-1 py-1.5 rounded-lg text-xs font-extrabold transition text-slate-500';
+      });
+      renderSkaterList();
+    }
+
+    function renderSkaterList() {
+      const listEl = document.getElementById('skater-list');
+      const items = MOCK_ENTRIES
+        .filter(e => e.category === state.category && e.segment === state.segment)
+        .sort((a, b) => a.order - b.order);
+      if (!items.length) {
+        listEl.innerHTML = '<p class="rounded-2xl bg-white p-4 text-center text-xs font-bold text-slate-500">この区分のエントリーはありません。</p>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(entry => {
+        const plannedPreview = entry.elements.slice(0, 4).map(el => escapeHtml(getElementCode(el))).join(' / ') + (entry.elements.length > 4 ? ' …' : '');
+        const bestTotal = Number(entry.personalBest?.total);
+        const personalBest = entry.personalBest?.total != null && Number.isFinite(bestTotal) ? `PB ${bestTotal.toFixed(2)}` : '';
+        const programMusic = entry.programMusic ? `♪ ${escapeHtml(entry.programMusic)}` : '';
+        const scheduled = entry.scheduledStartAt && Number.isFinite(Date.parse(entry.scheduledStartAt))
+          ? new Intl.DateTimeFormat('ja-JP', {
+            timeZone: 'Asia/Tokyo', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+          }).format(new Date(entry.scheduledStartAt))
+          : '';
+        return `
+          <div onclick="startJudging('${entry.id}')" class="game-btn cursor-pointer bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 hover:border-brandCyan transition flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-brandCyan to-sky-500 text-white font-display font-bold text-lg flex items-center justify-center shrink-0 shadow-sm">
+                #${entry.order}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[9px] font-black text-brandCyan">${escapeHtml(entry.flag)}</span>
+                  <h3 class="font-extrabold text-sm text-slate-800 truncate">${escapeHtml(entry.name)}</h3>
+                </div>
+                <p class="text-[11px] font-bold text-slate-400 truncate mt-0.5">
+                  予定: ${plannedPreview}
+                </p>
+                <p class="text-[9px] font-bold text-slate-400 truncate mt-0.5">${[scheduled, personalBest, programMusic].filter(Boolean).join(' · ')}</p>
+              </div>
+            </div>
+            <span class="inline-flex items-center gap-1 bg-brandYellow text-slate-900 font-extrabold text-xs px-3 py-2 rounded-2xl shadow-btn-yellow shrink-0">
+              採点 <i class="fa-solid fa-play text-[10px]"></i>
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // SCREEN 2: メイン採点画面＆常設ヘッダー要素変更パッド
+    // =====================================================================
+    function getDefaultPcsValue(category) {
+      return category.startsWith('JUNIOR_') ? 7.50 : 8.50;
+    }
+
+    function startJudging(entryId) {
+      const found = MOCK_ENTRIES.find(e => e.id === entryId);
+      if (!found) {
+        showToast('選手データが見つかりません。');
+        return;
+      }
+
+      state.currentEntry = found;
+      state.workingElements = JSON.parse(JSON.stringify(found.elements)).map(el => ({
+        ...el,
+        plannedSnapshot: JSON.parse(JSON.stringify(el)),
+        plannedCode: getElementCode(el)
+      }));
+      state.selectedIndex = 0;
+      state.pendingRot = null;
+      state.pendingType = null;
+      const defaultPcs = getDefaultPcsValue(found.category);
+      state.pcs = { co: defaultPcs, pr: defaultPcs, sk: defaultPcs };
+      state.deduction = 0;
+
+      document.getElementById('judge-skater-flag').textContent = found.flag;
+      document.getElementById('judge-skater-name').textContent = found.name;
+      document.getElementById('judge-segment-badge').textContent = `${found.category} ${found.segment}`;
+      document.getElementById('pcs-factor-label').textContent = `係数: ×${found.pcsFactor}`;
+
+      updatePcsUI();
+      setDeduction(0);
+      switchJudgeTab('TES');
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(false);
+
+      showScreen('screen-judge');
+    }
+
+    function resetCurrentScore() {
+      if (!state.currentEntry) return;
+      startJudging(state.currentEntry.id);
+      showToast('全要素を初期状態にリセットしました');
+    }
+
+    function switchJudgeTab(tab) {
+      const tesPanel = document.getElementById('judge-panel-tes');
+      const pcsPanel = document.getElementById('judge-panel-pcs');
+      const headerEditor = document.getElementById('header-element-editor');
+      const tesBtn = document.getElementById('tab-btn-tes');
+      const pcsBtn = document.getElementById('tab-btn-pcs');
+
+      if (tab === 'TES') {
+        tesPanel.classList.remove('hidden');
+        headerEditor.classList.remove('hidden');
+        pcsPanel.classList.add('hidden');
+        tesBtn.className = 'py-1.5 rounded-xl text-xs font-extrabold bg-brandCyan text-white shadow-btn-cyan transition flex items-center justify-center gap-1.5';
+        pcsBtn.className = 'py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 transition flex items-center justify-center gap-1.5';
+      } else {
+        tesPanel.classList.add('hidden');
+        headerEditor.classList.add('hidden');
+        pcsPanel.classList.remove('hidden');
+        pcsBtn.className = 'py-1.5 rounded-xl text-xs font-extrabold bg-brandYellow text-slate-900 shadow-btn-yellow transition flex items-center justify-center gap-1.5';
+        tesBtn.className = 'py-1.5 rounded-xl text-xs font-extrabold bg-slate-800 text-slate-300 transition flex items-center justify-center gap-1.5';
+      }
+    }
+
+    // 要素カード選択時（ヘッダーの編集対象を切り替え）
+    function selectElementForEdit(idx) {
+      if (state.selectedIndex !== idx) {
+        state.selectedIndex = idx;
+        state.pendingRot = null;
+        state.pendingType = null;
+        renderHeaderEditor();
+        renderElements();
+      }
+    }
+
+    // =====================================================================
+    // 常設ヘッダー・要素変更コマンドパッドの描画＆連続ジャンプ入力ロジック
+    // =====================================================================
+    function renderHeaderEditor() {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el) return;
+
+      document.getElementById('editor-target-order').textContent = `#${el.order}`;
+      const { bv } = calcElementBaseAndGoe(el);
+      document.getElementById('editor-live-bv').textContent = `BV ${bv.toFixed(2)}`;
+
+      // 後半1.1倍ボタンの表示更新
+      const halfBtn = document.getElementById('btn-toggle-half');
+      const vBtn = document.getElementById('btn-toggle-v');
+      if (el.category === 'JUMP') {
+        halfBtn.classList.remove('hidden');
+        halfBtn.className = el.isSecondHalf
+          ? 'game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-amber-400 text-slate-900 shadow-btn-yellow'
+          : 'game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-slate-700 text-slate-400 border border-slate-600';
+      } else {
+        halfBtn.classList.add('hidden');
+      }
+      if (el.category === 'SPIN') {
+        vBtn.classList.remove('hidden');
+        vBtn.textContent = `V マーク: ${el.vMark ? 'ON' : 'OFF'}`;
+        vBtn.className = el.vMark
+          ? 'game-btn w-full py-1.5 rounded-lg text-[10px] font-extrabold bg-brandOrange text-white shadow-btn-orange'
+          : 'game-btn w-full py-1.5 rounded-lg text-[10px] font-extrabold bg-slate-700 text-slate-300 border border-slate-600';
+      } else {
+        vBtn.classList.add('hidden');
+      }
+
+      const jumpControls = document.getElementById('editor-jump-controls');
+      const levelControls = document.getElementById('editor-level-controls');
+      const backspaceBtn = document.getElementById('btn-backspace-jump');
+
+      if (el.category === 'JUMP') {
+        jumpControls.classList.remove('hidden');
+        levelControls.classList.add('hidden');
+        backspaceBtn.classList.remove('hidden');
+
+        // 組み立て中プレビュー文字列生成
+        let codeParts = [];
+        if (el.jumps && el.jumps.length > 0) {
+          if (el.jumps[0].rot === 0) {
+            codeParts.push('0 (抜け)');
+          } else {
+            el.jumps.forEach(j => codeParts.push(formatSingleJumpCode(j)));
+          }
+        }
+        // 入力途中のバッファ表示
+        if (state.pendingRot !== null || state.pendingType !== null) {
+          const rStr = state.pendingRot !== null ? state.pendingRot : '?';
+          const tStr = state.pendingType !== null ? state.pendingType : '?';
+          codeParts.push(`<span class="text-brandYellow underline">${rStr}${tStr}</span>`);
+        }
+        document.getElementById('editor-live-code').innerHTML =
+          codeParts.length > 0 ? codeParts.join('<span class="text-slate-400 mx-0.5">+</span>') : '<span class="text-slate-400 text-xs">回転数・種類を選択...</span>';
+
+        // 回転数ボタン (0, 1, 2, 3, 4, 5)
+        const rots = [0, 1, 2, 3, 4, 5];
+        const isFirstJumpSlot = (!el.jumps || el.jumps.length === 0 || el.jumps[0].rot === 0);
+        const isMaxJumps = (el.jumps && el.jumps.length >= 3 && el.jumps[0].rot !== 0);
+
+        document.getElementById('header-rot-btns').innerHTML = rots.map(r => {
+          const isSelected = state.pendingRot === r;
+          // 2本目以降の入力時は「0(抜け)」を無効化
+          const disabled = (!isFirstJumpSlot && r === 0) || isMaxJumps;
+          let btnStyle = 'bg-slate-700 text-white hover:bg-slate-600 shadow-btn-slate';
+          if (disabled) {
+            btnStyle = 'bg-slate-800/50 text-slate-600 cursor-not-allowed';
+          } else if (isSelected) {
+            btnStyle = 'bg-brandCyan text-white ring-2 ring-white shadow-btn-cyan';
+          } else if (r === 0) {
+            btnStyle = 'bg-rose-950/80 text-rose-300 border border-rose-800/60';
+          }
+          return `
+            <button onclick="onSelectJumpRot(${r})" ${disabled ? 'disabled' : ''} class="game-btn py-1.5 rounded-lg font-display font-bold text-xs ${btnStyle}">
+              ${r === 0 ? '0(抜)' : r}
+            </button>
+          `;
+        }).join('');
+
+        // ジャンプ種類ボタン (T, S, Lo, F, Lz, A, Eu)
+        // Euは回転数が定義されていないため、回転数未選択でも常に押下可能（最大3連続到達時のみ無効）
+        const types = ['T', 'S', 'Lo', 'F', 'Lz', 'A', 'Eu'];
+        document.getElementById('header-type-btns').innerHTML = types.map(t => {
+          const isSelected = state.pendingType === t;
+          const disabled = isMaxJumps;
+          let btnStyle = 'bg-slate-700 text-sky-100 hover:bg-slate-600 shadow-btn-slate';
+          if (disabled) {
+            btnStyle = 'bg-slate-800/50 text-slate-600 cursor-not-allowed';
+          } else if (isSelected) {
+            btnStyle = 'bg-brandOrange text-white ring-2 ring-white shadow-btn-orange';
+          } else if (t === 'Eu') {
+            btnStyle = 'bg-indigo-950/90 text-indigo-300 border border-indigo-700/60';
+          }
+          return `
+            <button onclick="onSelectJumpType('${t}')" ${disabled ? 'disabled' : ''} class="game-btn py-1.5 rounded-lg font-display font-bold text-xs ${btnStyle}">
+              ${t}
+            </button>
+          `;
+        }).join('');
+
+      } else {
+        // スピン・ステップ・コレオ要素の場合
+        jumpControls.classList.add('hidden');
+        backspaceBtn.classList.add('hidden');
+        document.getElementById('editor-live-code').textContent = getElementCode(el);
+
+        if (el.basePrefix === 'ChSq') {
+          levelControls.classList.add('hidden');
+        } else {
+          levelControls.classList.remove('hidden');
+          const levels = ['B', '1', '2', '3', '4'];
+          document.getElementById('header-level-btns').innerHTML = levels.map(lv => {
+            const active = el.level === lv;
+            return `
+              <button onclick="onSelectElementLevel('${lv}')" class="game-btn py-1.5 rounded-lg font-display font-bold text-xs ${active ? 'bg-brandCyan text-white ring-2 ring-white shadow-btn-cyan' : 'bg-slate-700 text-slate-200 hover:bg-slate-600'}">
+                Lv.${lv}
+              </button>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    // 回転数ボタン押下時の処理
+    function onSelectJumpRot(rot) {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category !== 'JUMP') return;
+
+      // 「0(抜け)」が押されたら即座に要素全体を0(抜け)として確定しボタンをリセット
+      if (rot === 0) {
+        el.jumps = [{ rot: 0, type: 'T' }];
+        el.goe = 0;
+        state.pendingRot = null;
+        state.pendingType = null;
+        renderHeaderEditor();
+        renderElements();
+        recalcTotalScore(true);
+        return;
+      }
+
+      // すでに「0(抜け)」状態だった場合はクリアして新規入力扱いにする
+      if (el.jumps.length === 1 && el.jumps[0].rot === 0) {
+        el.jumps = [];
+      }
+
+      state.pendingRot = rot;
+      tryCommitPendingJump();
+    }
+
+    // ジャンプ種類ボタン押下時の処理
+    function onSelectJumpType(type) {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category !== 'JUMP') return;
+
+      // 「Eu（オイラー）」には回転数が定義されていないため、回転数未選択でも即座に単体の「Eu」として1ジャンプ確定する
+      if (type === 'Eu') {
+        if (el.jumps.length === 1 && el.jumps[0].rot === 0) {
+          el.jumps = [];
+        }
+        if (el.jumps.length < 3) {
+          el.jumps.push({ rot: null, type: 'Eu' });
+          state.pendingRot = null;
+          state.pendingType = null;
+          renderHeaderEditor();
+          renderElements();
+          recalcTotalScore(true);
+        }
+        return;
+      }
+
+      state.pendingType = type;
+      tryCommitPendingJump();
+    }
+
+    // 回転数と種類のペアが揃った瞬間に1ジャンプを確定し、ボタン選択状態をリセットする
+    function tryCommitPendingJump() {
+      if (state.pendingRot !== null && state.pendingType !== null) {
+        const el = state.workingElements[state.selectedIndex];
+        if (el.jumps.length === 1 && el.jumps[0].rot === 0) {
+          el.jumps = [];
+        }
+        if (el.jumps.length < 3) {
+          el.jumps.push({ rot: state.pendingRot, type: state.pendingType });
+        }
+        // ボタンを未選択状態（元に戻す）へリセット！
+        state.pendingRot = null;
+        state.pendingType = null;
+        recalcTotalScore(true);
+      }
+      renderHeaderEditor();
+      renderElements();
+    }
+
+    // 「1つ削除（⌫）」ボタン押下時の処理
+    function deleteLastJump() {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category !== 'JUMP') return;
+
+      // 入力途中の回転数または種類があればまずそれをクリア
+      if (state.pendingRot !== null || state.pendingType !== null) {
+        state.pendingRot = null;
+        state.pendingType = null;
+        renderHeaderEditor();
+        return;
+      }
+
+      // 確定済みジャンプの末尾を1つ削除（例: 3A+3S -> 3A）
+      if (el.jumps && el.jumps.length > 0) {
+        el.jumps.pop();
+        if (el.jumps.length === 0) {
+          el.goe = 0;
+        }
+        renderHeaderEditor();
+        renderElements();
+        recalcTotalScore(true);
+      }
+    }
+
+    // 後半1.1倍トグル
+    function toggleSecondHalf() {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category !== 'JUMP') return;
+      el.isSecondHalf = !el.isSecondHalf;
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(true);
+    }
+
+    function toggleVMark() {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category !== 'SPIN') return;
+      el.vMark = !el.vMark;
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(true);
+    }
+
+    // スピン・ステップのレベル変更
+    function onSelectElementLevel(lv) {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el || el.category === 'JUMP') return;
+      el.level = lv;
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(true);
+    }
+
+    // 予定要素にワンタップ復元
+    function revertElementToPlanned() {
+      const el = state.workingElements[state.selectedIndex];
+      if (!el) return;
+      const restored = JSON.parse(JSON.stringify(el.plannedSnapshot));
+      restored.plannedSnapshot = JSON.parse(JSON.stringify(el.plannedSnapshot));
+      restored.plannedCode = el.plannedCode;
+      restored.goe = el.goe; // 現在のGOE評価は維持
+      state.workingElements[state.selectedIndex] = restored;
+      state.pendingRot = null;
+      state.pendingType = null;
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(true);
+      showToast(`#${el.order} を予定要素 (${el.plannedCode}) に戻しました`);
+    }
+
+    // =====================================================================
+    // 要素カード一覧（下部スクロール領域）の描画＆GOE操作
+    // =====================================================================
+    function getGoeButtonStyle(grade, isSelected) {
+      if (!isSelected) {
+        return 'bg-slate-100 text-slate-500 hover:bg-slate-200 border border-slate-200/80';
+      }
+      if (grade === 5) return 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 ring-2 ring-amber-500 scale-105 font-black';
+      if (grade >= 1) return 'bg-emerald-500 text-white ring-2 ring-emerald-600 scale-105';
+      if (grade === 0) return 'bg-brandCyan text-white ring-2 ring-sky-600 scale-105';
+      if (grade >= -3) return 'bg-brandOrange text-white ring-2 ring-orange-600 scale-105';
+      return 'bg-brandMagenta text-white ring-2 ring-rose-700 scale-105';
+    }
+
+    function renderElements() {
+      const container = document.getElementById('elements-container');
+      container.innerHTML = state.workingElements.map((el, idx) => {
+        const code = getElementCode(el);
+        const isModified = code !== el.plannedCode;
+        const isActive = idx === state.selectedIndex;
+        const { bv, goeVal, total } = calcElementBaseAndGoe(el);
+
+        const goeSign = goeVal > 0 ? `+${goeVal.toFixed(2)}` : goeVal.toFixed(2);
+        const goeColor = goeVal > 0 ? 'text-emerald-600' : (goeVal < 0 ? 'text-brandMagenta' : 'text-slate-400');
+
+        const grades = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+        const buttonsHtml = grades.map(g => {
+          const label = g > 0 ? `+${g}` : `${g}`;
+          const active = el.goe === g;
+          return `
+            <button onclick="event.stopPropagation(); setElementGoe(${idx}, ${g})"
+              class="py-1.5 rounded-lg font-display text-[11px] font-bold transition ${getGoeButtonStyle(g, active)}">
+              ${label}
+            </button>
+          `;
+        }).join('');
+
+        // カード枠線：選択中は鮮やかなシアン枠で強調
+        const cardBorder = isActive
+          ? 'border-brandCyan ring-2 ring-brandCyan/30 bg-sky-50/40'
+          : (isModified ? 'border-brandOrange/70 bg-white' : 'border-sky-100 bg-white');
+
+        return `
+          <div onclick="selectElementForEdit(${idx})" class="cursor-pointer rounded-3xl p-3 shadow-game border-2 transition ${cardBorder} space-y-2">
+            <!-- 上段：番号・要素名・変更バッジ・得点 -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-6 h-6 rounded-lg ${isActive ? 'bg-brandCyan text-white' : 'bg-slate-800 text-white'} font-display text-xs font-bold flex items-center justify-center shrink-0">
+                  ${el.order}
+                </span>
+                <span class="font-display font-bold text-base text-slate-900 truncate">${code}</span>
+                ${el.isSecondHalf ? `<span class="text-[9px] font-extrabold bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded shrink-0">x1.1</span>` : ''}
+                ${isModified ? `<span class="text-[9px] font-extrabold bg-orange-100 text-brandOrange px-1.5 py-0.5 rounded shrink-0">予定:${el.plannedCode}</span>` : ''}
+                ${isActive ? `<span class="text-[9px] font-extrabold bg-brandCyan text-white px-1.5 py-0.5 rounded shrink-0">編集中</span>` : ''}
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="font-display text-base font-bold text-slate-900 leading-none">${total.toFixed(2)}</div>
+                <div class="text-[10px] font-bold text-slate-400 mt-0.5">
+                  BV ${bv.toFixed(2)} <span class="${goeColor}">(${goeSign})</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 下段：GOE 11段階ボタンバー（要素変更中でも即座に操作可能） -->
+            <div class="grid grid-cols-11 gap-1">
+              ${buttonsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setElementGoe(idx, grade) {
+      // GOEを押した要素を自動的に選択状態にも同期させる
+      state.selectedIndex = idx;
+      state.pendingRot = null;
+      state.pendingType = null;
+      state.workingElements[idx].goe = grade;
+      renderHeaderEditor();
+      renderElements();
+      recalcTotalScore(true);
+    }
+
+    // =====================================================================
+    // PCS・減点操作
+    // =====================================================================
+    function adjustPcs(key, delta) {
+      const next = Math.min(10, Math.max(0.25, +(state.pcs[key] + delta).toFixed(2)));
+      state.pcs[key] = next;
+      updatePcsUI();
+      recalcTotalScore(true);
+    }
+
+    function setPcsFromSlider(key, val) {
+      state.pcs[key] = parseFloat(val);
+      updatePcsUI();
+      recalcTotalScore(true);
+    }
+
+    function updatePcsUI() {
+      ['co', 'pr', 'sk'].forEach(k => {
+        document.getElementById(`pcs-val-${k}`).textContent = state.pcs[k].toFixed(2);
+        document.getElementById(`pcs-slider-${k}`).value = state.pcs[k];
+      });
+    }
+
+    function setDeduction(val) {
+      state.deduction = val;
+      document.getElementById('deduction-display').textContent = val.toFixed(2);
+      document.querySelectorAll('.ded-btn').forEach(btn => {
+        const d = parseFloat(btn.dataset.ded);
+        btn.className = d === val
+          ? 'ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-brandMagenta text-white shadow-sm'
+          : 'ded-btn game-btn py-2.5 rounded-xl font-extrabold text-xs bg-rose-50 text-brandMagenta border border-rose-200';
+      });
+      recalcTotalScore(true);
+    }
+
+    function recalcTotalScore(animate = false) {
+      let tes = 0;
+      state.workingElements.forEach(el => {
+        tes += calcElementBaseAndGoe(el).total;
+      });
+      tes = +tes.toFixed(2);
+
+      const pcsRaw = state.pcs.co + state.pcs.pr + state.pcs.sk;
+      const pcs = +(pcsRaw * state.currentEntry.pcsFactor).toFixed(2);
+      const total = Math.max(0, +(tes + pcs + state.deduction).toFixed(2));
+
+      document.getElementById('live-tes').textContent = tes.toFixed(2);
+      document.getElementById('live-pcs').textContent = pcs.toFixed(2);
+      const totalEl = document.getElementById('live-total');
+      totalEl.textContent = total.toFixed(2);
+
+      if (animate) {
+        totalEl.classList.remove('animate-score-pop');
+        void totalEl.offsetWidth;
+        totalEl.classList.add('animate-score-pop');
+      }
+
+      return { tes, pcs, total };
+    }
+
+    // =====================================================================
+    // SCREEN 3: リザルト＆統計比較画面
+    // =====================================================================
+    function submitScore() {
+      const { tes, pcs, total } = recalcTotalScore(false);
+      const entry = state.currentEntry;
+
+      document.getElementById('res-skater-title').textContent = `${entry.flag} ${entry.name} (${entry.category} ${entry.segment})`;
+      document.getElementById('res-my-total').textContent = total.toFixed(2);
+      document.getElementById('res-my-tes').textContent = tes.toFixed(2);
+      document.getElementById('res-my-pcs').textContent = pcs.toFixed(2);
+      document.getElementById('res-my-ded').textContent = state.deduction.toFixed(2);
+
+      document.getElementById('res-avg-total').textContent = '未集計';
+      const diffBadge = document.getElementById('res-diff-badge');
+      diffBadge.textContent = '共有統計は未接続';
+      diffBadge.className = 'inline-block font-display text-xs font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-500';
+
+      const compEl = document.getElementById('res-elements-comparison');
+      compEl.innerHTML = state.workingElements.map(el => {
+        const code = getElementCode(el);
+        const myGoe = el.goe > 0 ? `+${el.goe}` : `${el.goe}`;
+        const avgGoe = Number.isFinite(el.avgGoe)
+          ? `${el.avgGoe > 0 ? '+' : ''}${el.avgGoe.toFixed(1)}`
+          : '未集計';
+        return `
+          <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-2xl text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-slate-400">#${el.order}</span>
+                <span class="font-display font-bold text-slate-800 text-sm">${code}</span>
+              </div>
+              <div class="text-[10px] text-slate-400 font-bold">予定: ${el.plannedCode}</div>
+            </div>
+            <div class="text-right font-bold shrink-0">
+              <div class="text-brandCyan">あなた GOE: ${myGoe}</div>
+              <div class="text-[10px] text-slate-500">ユーザー平均: ${avgGoe}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      showScreen('screen-result');
+    }
+
+    function shareScore() {
+      const total = document.getElementById('res-my-total').textContent;
+      const text = `【非公式ファン採点】${state.currentEntry.name} の演技をジャッジしました！ My Score: ${total} pts #フィギュアスケート #GPファイナル`;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('シェア用テキストをクリップボードにコピーしました！');
+    }
+
+    function showScreen(screenId) {
+      ['screen-lobby', 'screen-judge', 'screen-result'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+    }
+
+    function goLobby() {
+      showScreen('screen-lobby');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-msg');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2200);
+    }
+
+    async function loadJudgeData() {
+      const responses = await Promise.all([
+        fetch('./gpf_entries_full.json'),
+        fetch('./sov_master.json')
+      ]);
+      if (responses.some(response => !response.ok)) {
+        throw new Error('大会エントリーまたはSOVマスターの読み込みに失敗しました。');
+      }
+
+      const [entryPayload, sovRows] = await Promise.all(responses.map(response => response.json()));
+      if (!Array.isArray(sovRows) || !sovRows.length) {
+        throw new Error('SOVマスターの形式が正しくありません。');
+      }
+      const sovTable = {};
+      sovRows.forEach(row => {
+        const baseValue = Number(row.base_value);
+        const goeFactor = Number(row.goe_factor);
+        if (!row.id || !row.is_valid || !Number.isFinite(baseValue) || !Number.isFinite(goeFactor)) {
+          throw new Error(`SOVデータが不正です: ${row.id || '(IDなし)'}`);
+        }
+        sovTable[row.id] = { bv: baseValue, goe: goeFactor };
+      });
+
+      const entries = normalizeEntries(entryPayload);
+      const missingCodes = entries.flatMap(entry => entry.elements.flatMap(element =>
+        element.category === 'JUMP'
+          ? element.jumps.map(formatSingleJumpCode)
+          : [getElementCode(element)]
+      )).filter(code => !sovTable[code]);
+      if (missingCodes.length) {
+        throw new Error(`SOVマスターに未登録の要素があります: ${[...new Set(missingCodes)].join(', ')}`);
+      }
+
+      SOV_TABLE = sovTable;
+      MOCK_ENTRIES = entries;
+      renderSkaterList();
+    }
+
+    window.onload = async function () {
+      try {
+        await loadJudgeData();
+      } catch (error) {
+        console.error('GPF judge data could not be loaded:', error);
+        document.getElementById('skater-list').innerHTML = `
+          <p class="rounded-2xl bg-white p-4 text-center text-xs font-bold text-rose-600">
+            データを読み込めませんでした。HTTP経由で起動し、JSONファイルを確認してください。<br>
+            ${escapeHtml(error.message)}
+          </p>`;
+      }
+    };
+  </script>
+</body>
+</html>

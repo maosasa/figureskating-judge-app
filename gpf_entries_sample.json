@@ -1,0 +1,312 @@
+{
+  "competition": {
+    "id": "gpf_2026",
+    "title": "ISU Grand Prix Final 2026",
+    "season": "2026-2027",
+    "is_active": true
+  },
+  "entries": [
+    {
+      "id": "men_fs_01",
+      "category": "MEN",
+      "segment": "FS",
+      "skater_name": "Skater A (4A+6Quads Layout)",
+      "country": "USA",
+      "starting_order": 6,
+      "pcs_factor": 3.33,
+      "planned_elements": [
+        {
+          "order": 1,
+          "default_code": "4A",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 2,
+          "default_code": "4Lz",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 3,
+          "default_code": "4Lo",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 4,
+          "default_code": "4S",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 5,
+          "default_code": "FCSp4",
+          "category": "SPIN",
+          "is_second_half": false
+        },
+        {
+          "order": 6,
+          "default_code": "StSq4",
+          "category": "STEP",
+          "is_second_half": false
+        },
+        {
+          "order": 7,
+          "default_code": "4Lz+Eu+3S",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 8,
+          "default_code": "4T+3T",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 9,
+          "default_code": "3F+3A",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 10,
+          "default_code": "CSSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        },
+        {
+          "order": 11,
+          "default_code": "ChSq1",
+          "category": "CHOREO",
+          "is_second_half": true
+        },
+        {
+          "order": 12,
+          "default_code": "CCoSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        }
+      ]
+    },
+    {
+      "id": "men_fs_02",
+      "category": "MEN",
+      "segment": "FS",
+      "skater_name": "Skater B (High PCS & 3-Quad Layout)",
+      "country": "JPN",
+      "starting_order": 5,
+      "pcs_factor": 3.33,
+      "planned_elements": [
+        {
+          "order": 1,
+          "default_code": "4Lo",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 2,
+          "default_code": "4S",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 3,
+          "default_code": "3Lz+2T",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 4,
+          "default_code": "3A",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 5,
+          "default_code": "CSSp4",
+          "category": "SPIN",
+          "is_second_half": false
+        },
+        {
+          "order": 6,
+          "default_code": "StSq4",
+          "category": "STEP",
+          "is_second_half": false
+        },
+        {
+          "order": 7,
+          "default_code": "4T+3T",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 8,
+          "default_code": "3A+Eu+3S",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 9,
+          "default_code": "3F",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 10,
+          "default_code": "FCSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        },
+        {
+          "order": 11,
+          "default_code": "ChSq1",
+          "category": "CHOREO",
+          "is_second_half": true
+        },
+        {
+          "order": 12,
+          "default_code": "CCoSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        }
+      ]
+    },
+    {
+      "id": "women_fs_01",
+      "category": "WOMEN",
+      "segment": "FS",
+      "skater_name": "Skater C (Dynamic 2A & 3Lz+3T Layout)",
+      "country": "JPN",
+      "starting_order": 6,
+      "pcs_factor": 2.67,
+      "planned_elements": [
+        {
+          "order": 1,
+          "default_code": "2A",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 2,
+          "default_code": "3Lz",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 3,
+          "default_code": "3S",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 4,
+          "default_code": "FCSp4",
+          "category": "SPIN",
+          "is_second_half": false
+        },
+        {
+          "order": 5,
+          "default_code": "3F+3T",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 6,
+          "default_code": "StSq4",
+          "category": "STEP",
+          "is_second_half": false
+        },
+        {
+          "order": 7,
+          "default_code": "3F+2T",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 8,
+          "default_code": "2A+3T+2T",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 9,
+          "default_code": "3Lo",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 10,
+          "default_code": "ChSq1",
+          "category": "CHOREO",
+          "is_second_half": true
+        },
+        {
+          "order": 11,
+          "default_code": "LSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        },
+        {
+          "order": 12,
+          "default_code": "CCoSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        }
+      ]
+    },
+    {
+      "id": "women_sp_01",
+      "category": "WOMEN",
+      "segment": "SP",
+      "skater_name": "Skater D (3A Short Program Layout)",
+      "country": "JPN",
+      "starting_order": 5,
+      "pcs_factor": 1.33,
+      "planned_elements": [
+        {
+          "order": 1,
+          "default_code": "3A",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 2,
+          "default_code": "3Lz",
+          "category": "JUMP",
+          "is_second_half": false
+        },
+        {
+          "order": 3,
+          "default_code": "FCSp4",
+          "category": "SPIN",
+          "is_second_half": false
+        },
+        {
+          "order": 4,
+          "default_code": "3F+3T",
+          "category": "JUMP",
+          "is_second_half": true
+        },
+        {
+          "order": 5,
+          "default_code": "CCoSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        },
+        {
+          "order": 6,
+          "default_code": "StSq4",
+          "category": "STEP",
+          "is_second_half": true
+        },
+        {
+          "order": 7,
+          "default_code": "LSp4",
+          "category": "SPIN",
+          "is_second_half": true
+        }
+      ]
+    }
+  ]
+}
