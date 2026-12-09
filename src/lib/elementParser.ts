@@ -142,6 +142,8 @@ export function createScoredElement(
     plannedCode: options.plannedCode ?? code,
     code,
     isSecondHalf: options.isSecondHalf ?? false,
+    isNv: false,
+    isFall: false,
     jumps: parsed.jumps,
     jumpElementKind: parsed.category === 'JUMP'
       ? parsed.jumps.filter((jump) => jump.type !== 'Eu').length > 1

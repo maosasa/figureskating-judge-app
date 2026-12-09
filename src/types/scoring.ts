@@ -24,6 +24,8 @@ export interface ScoredElement {
   plannedCode: string
   code: string
   isSecondHalf: boolean
+  isNv: boolean
+  isFall: boolean
   jumps: JumpPart[]
   jumpElementKind: JumpElementKind | null
   level: string | null

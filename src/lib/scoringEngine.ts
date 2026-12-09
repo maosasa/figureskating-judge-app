@@ -77,6 +77,9 @@ export function calculateElementScore(
   sov: ReadonlyMap<string, SovEntry> = sovByCode,
   repeatReduced = false,
 ): ElementScore {
+  if (element.isNv) {
+    return { baseValue: 0, goeValue: 0, score: 0, repeatReduced: false }
+  }
   if (!Number.isInteger(element.goeGrade) || element.goeGrade < -5 || element.goeGrade > 5) {
     throw new Error(`GOEは-5〜+5の整数で指定してください: ${element.goeGrade}`)
   }

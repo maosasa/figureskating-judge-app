@@ -17,6 +17,7 @@ const [
   {
     calculateBaseValue,
     calculateElementScore,
+    calculateProgramScore,
     getRepeatReducedSoloElementIds,
     validateProgramRules,
   },
@@ -127,6 +128,26 @@ test('second solo repetition of a triple jump receives 80% BV, not reduced GOE',
   assert.equal(score.baseValue, 3.36)
   assert.equal(score.goeValue, 0.42)
   assert.equal(score.score, 3.78)
+})
+
+test('NV elements score zero and Fall elements add deductions', () => {
+  const elements = createValidProgram()
+  const nvElement = { ...elements[0], isNv: true }
+  const fallElement = { ...elements[1], isFall: true, goeGrade: -5 }
+  const nvScore = calculateElementScore(nvElement)
+  assert.equal(nvScore.baseValue, 0)
+  assert.equal(nvScore.goeValue, 0)
+  assert.equal(nvScore.score, 0)
+
+  const entry = { ...seniorEntry, planned_elements: [] }
+  const score = calculateProgramScore(
+    entry,
+    [nvElement, fallElement],
+    { co: 8.5, pr: 8.5, ss: 8.5 },
+    2,
+  )
+  assert.equal(score.deductions, 2)
+  assert.equal(score.total, score.tes + score.pcs - 2)
 })
 
 test('master free-skating plans follow 2026-27 structure', () => {
