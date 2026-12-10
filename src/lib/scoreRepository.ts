@@ -8,6 +8,13 @@ import { createScoredElement } from './elementParser'
 import { calculateProgramScore } from './scoringEngine'
 import { auth, db } from './firebase'
 
+function isPermissionDeniedError(error: unknown): boolean {
+  return typeof error === 'object'
+    && error !== null
+    && 'code' in error
+    && error.code === 'permission-denied'
+}
+
 export interface SavedProgramScore extends ScoreTotals {
   uid: string
   programId: string
@@ -293,10 +300,19 @@ export async function getSavedProgramScore(
   uid: string,
 ): Promise<SavedProgramScore | null> {
   if (!db) throw new Error('Firebaseが設定されていないため、保存済みスコアを取得できません。')
-  const snapshot = await getDoc(doc(db, 'scores', `${uid}_${entry.id}`))
-  return snapshot.exists()
-    ? parseSavedProgramScore(snapshot.data(), entry, uid)
-    : null
+  try {
+    const snapshot = await getDoc(doc(db, 'scores', `${uid}_${entry.id}`))
+    return snapshot.exists()
+      ? parseSavedProgramScore(snapshot.data(), entry, uid)
+      : null
+  } catch (error) {
+    if (!isPermissionDeniedError(error)) throw error
+    console.warn(
+      'Firestoreの保存済みスコアを読み込めませんでした。保存なしとして扱います。',
+      error,
+    )
+    return null
+  }
 }
 
 export async function submitScoreWithStats(input: SaveProgramScoreInput): Promise<SavedProgramScore> {
@@ -312,11 +328,19 @@ export async function submitScoreWithStats(input: SaveProgramScoreInput): Promis
   const statsRef = doc(db, 'stats_summary', input.entry.id)
 
   await runTransaction(db, async (transaction) => {
+    const scoreSnapshotPromise = transaction.get(scoreRef).catch((error: unknown) => {
+      if (!isPermissionDeniedError(error)) throw error
+      console.warn(
+        'Firestoreの既存スコアを読み込めませんでした。初回保存として扱います。',
+        error,
+      )
+      return null
+    })
     const [scoreSnapshot, statsSnapshot] = await Promise.all([
-      transaction.get(scoreRef),
+      scoreSnapshotPromise,
       transaction.get(statsRef),
     ])
-    const previousData = scoreSnapshot.exists() ? scoreSnapshot.data() : null
+    const previousData = scoreSnapshot?.exists() ? scoreSnapshot.data() : null
     if (
       previousData
       && (

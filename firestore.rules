@@ -126,7 +126,8 @@ service cloud.firestore {
     }
 
     match /scores/{scoreId} {
-      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow get: if request.auth != null
+        && (resource == null || resource.data.uid == request.auth.uid);
       allow list: if false;
 
       allow create: if request.auth != null
