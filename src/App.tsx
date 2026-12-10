@@ -20,6 +20,8 @@ import {
   getDefaultPcs,
   getRepeatReducedSoloElementIds,
 } from './lib/scoringEngine'
+import { ensureAnonymousAuth, isFirebaseConfigured } from './lib/firebase'
+import { submitScoreWithStats } from './lib/scoreRepository'
 import type { CompetitionCategory, CompetitionEntry, Segment } from './types/competition'
 import type { JumpType, PcsComponent, PcsValues, ScoredElement } from './types/scoring'
 
@@ -164,6 +166,9 @@ export function App() {
   const [pcs, setPcs] = useState<PcsValues>(() => getDefaultPcs(initialEntry.division))
   const [deductionExtra, setDeductionExtra] = useState(0)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const submissionLockRef = useRef(false)
 
   const visibleEntries = useMemo(
     () =>
@@ -192,7 +197,12 @@ export function App() {
     [selectedEntry, elements],
   )
 
-  const { stats, loading: statsLoading, error: statsError } = useAggregatedStats(selectedEntry.id)
+  const {
+    stats,
+    loading: statsLoading,
+    error: statsError,
+    refresh: refreshStats,
+  } = useAggregatedStats(selectedEntry.id)
 
   function showToast(msg: string) {
     setToastMessage(msg)
@@ -490,6 +500,31 @@ export function App() {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text)
       showToast('採点結果をクリップボードにコピーしました！')
+    }
+  }
+
+  async function handleSubmitScore() {
+    if (submissionLockRef.current) return
+    submissionLockRef.current = true
+    setIsSubmitting(true)
+    setSubmitError(null)
+
+    try {
+      if (isFirebaseConfigured) {
+        await ensureAnonymousAuth()
+        await submitScoreWithStats({ entry: selectedEntry, score, elements })
+        refreshStats()
+      }
+      setScreen('result')
+    } catch (cause) {
+      setSubmitError(
+        cause instanceof Error
+          ? `採点を保存できませんでした: ${cause.message}`
+          : `採点を保存できませんでした: ${String(cause)}`,
+      )
+    } finally {
+      submissionLockRef.current = false
+      setIsSubmitting(false)
     }
   }
 
@@ -1185,13 +1220,19 @@ export function App() {
 
           {/* 下部固定アクションバー */}
           <div className="bg-white border-t border-sky-100 px-3.5 py-2.5 shrink-0">
+            {submitError && (
+              <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700" role="alert">
+                {submitError}
+              </p>
+            )}
             <button
               type="button"
-              onClick={() => setScreen('result')}
-              className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide"
+              onClick={handleSubmitScore}
+              disabled={isSubmitting}
+              className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide disabled:cursor-wait disabled:opacity-70"
             >
-              <i className="fa-solid fa-paper-plane" />
-              採点を確定して結果・統計を見る！
+              <i className={`fa-solid ${isSubmitting ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
+              {isSubmitting ? '採点を保存中…' : '採点を確定して結果・統計を見る！'}
             </button>
           </div>
         </div>
@@ -1246,7 +1287,11 @@ export function App() {
                   </span>
                 </div>
 
-                {stats && !statsError ? (
+                {statsError ? (
+                  <p className="rounded-2xl bg-rose-50 p-3 text-center text-xs font-bold text-rose-700" role="alert">
+                    統計を読み込めませんでした: {statsError.message}
+                  </p>
+                ) : stats && stats.sampleCount > 0 ? (
                   <div className="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
                     <div>
                       <div className="text-[10px] font-bold text-slate-400">全ユーザー平均 TOTAL</div>
@@ -1273,9 +1318,15 @@ export function App() {
                       })()}
                     </div>
                   </div>
+                ) : statsLoading ? (
+                  <p className="rounded-2xl bg-slate-50 p-3 text-center text-xs font-bold text-slate-400">
+                    集計を読み込んでいます…
+                  </p>
                 ) : (
                   <div className="bg-slate-50 rounded-2xl p-3 text-center text-xs font-bold text-slate-400">
-                    ※ まだ集計データが登録されていません（ローカル採点モード）
+                    {isFirebaseConfigured
+                      ? 'まだ集計データがありません。最初の採点を送信してください。'
+                      : 'ローカルモック統計を表示しています。Firebase未設定のため採点は保存されません。'}
                   </div>
                 )}
               </div>

@@ -24,10 +24,42 @@ npm run build
 - `src/types/competition.ts`: 大会・エントリー・予定要素の型
 - `src/types/scoring.ts`: SOV・採点データの型
 - `src/lib/scoringEngine.ts`: SOV参照、要素別GOE、TES/PCS/TSSの計算
+- `src/lib/firebase.ts`: 環境変数からのFirebase初期化と匿名認証
+- `src/lib/scoreRepository.ts`: 採点ログの保存とFirestore集計値の取得
 - `src/lib/elementParser.ts`: 要素コード解析、ジャンプ編集、スピンVマーク
-- `src/hooks/useAggregatedStats.ts`: 約5分ごとの更新時刻を表示する統計モック。プロバイダーを差し替えて将来の集計APIに接続できます
+- `src/hooks/useAggregatedStats.ts`: Firebase設定時はFirestore統計、未設定時はモック統計を使用
 - `backup_mock.html`: 移行前の単体HTMLモック（Viteアプリからは参照しません）
 
 採点画面ではカテゴリー・セグメント・選手の切り替え、ジャンプ編集、GOE入力、PCS調整を行えます。ジャンプは回転数と種類を選ぶと即時反映され、コンボの連続追加、個別ジャンプ削除、予定構成へのリセット、2つ目のジャンプへのEu入力に対応します。PCS初期値はシニアが各項目8.50、ジュニアが各項目7.50です。統計タブは平均GOEや順位分布を表示するモックで、実データへの接続はありません。`gpf_entries_sample.json`はフロントエンドおよびシード処理では使用せず、エントリーはフルデータを参照します。
 
-採点結果のサーバー保存、ユーザー間の実際の統計集計、Firestore/BigQuery連携は未実装です。ISUおよび大会公式とは無関係のモックであり、公式の採点結果として使用できません。
+採点確定時にFirebaseが設定されている場合は、匿名認証後に採点ログと集計用合計値をFirestoreへ同時に保存します。Firebase未設定時はローカルモックで動作し、採点ログは保存されません。Firestore集計はCloud Functionsを使わないクライアント書き込み方式です。ゲーム用途の集計であり、公式採点の検証や不正防止を保証するものではありません。ISUおよび大会公式とは無関係のファン向けアプリです。
+
+## Firebase Spark 設定
+
+1. Firebase ConsoleでAuthenticationの匿名ログインを有効にし、Cloud Firestoreデータベースを作成します。
+2. `.env.example` を `.env.local` にコピーし、Firebase Webアプリの設定値を入力します。
+
+   ```sh
+   cp .env.example .env.local
+   ```
+
+   `.env.local` はGit管理対象外です。値が未設定の場合はモックプロバイダーが使用されます。
+3. 初回はFirebase CLIでFirestoreルールをデプロイします。
+
+   ```sh
+   firebase deploy --only firestore:rules --project figureskating-judge-app
+   ```
+
+### GitHub Actions Secrets
+
+リポジトリの **Settings → Secrets and variables → Actions** に以下を登録してください。
+
+- `FIREBASE_SERVICE_ACCOUNT`: `figureskating-judge-app` のHostingとFirestoreルールをデプロイできるサービスアカウントJSON
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+
+`main` へのpushではLint・テスト・ビルド後にHostingとFirestoreルールをデプロイします。`main` 向けの同一リポジトリ内PRでは7日間有効なHosting Previewを作成し、PRにURLをコメントします。フォークからのPRではサービスアカウントシークレットを利用しないため、Previewデプロイはスキップされます。

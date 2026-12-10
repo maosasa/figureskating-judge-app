@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function pairedScore(entryId, scoreId, total, tes, pcs) {
+      let scorePath = /databases/$(database)/documents/scores/$(scoreId);
+      return scoreId is string
+        && existsAfter(scorePath)
+        && getAfter(scorePath).data.uid == request.auth.uid
+        && getAfter(scorePath).data.entryId == entryId
+        && getAfter(scorePath).data.total == total
+        && getAfter(scorePath).data.tes == tes
+        && getAfter(scorePath).data.pcs == pcs;
+    }
+
+    match /scores/{scoreId} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'entryId', 'category', 'segment', 'total', 'tes', 'pcs',
+          'deductions', 'elements', 'uid', 'createdAt'
+        ])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.total <= 400
+        && request.resource.data.tes is number
+        && request.resource.data.tes >= 0
+        && request.resource.data.tes <= 400
+        && request.resource.data.pcs is number
+        && request.resource.data.pcs >= 0
+        && request.resource.data.pcs <= 400
+        && request.resource.data.deductions is number
+        && request.resource.data.deductions >= 0
+        && request.resource.data.elements is list
+        && request.resource.data.createdAt == request.time;
+
+      allow read, update, delete: if false;
+    }
+
+    match /stats_summary/{entryId} {
+      allow read: if true;
+
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
+          'updatedAt', 'lastScoreId'
+        ])
+        && request.resource.data.entryId == entryId
+        && request.resource.data.sampleCount == 1
+        && request.resource.data.totalSum is number
+        && request.resource.data.totalSum >= 0
+        && request.resource.data.totalSum <= 400
+        && request.resource.data.tesSum is number
+        && request.resource.data.tesSum >= 0
+        && request.resource.data.tesSum <= 400
+        && request.resource.data.pcsSum is number
+        && request.resource.data.pcsSum >= 0
+        && request.resource.data.pcsSum <= 400
+        && request.resource.data.updatedAt == request.time
+        && pairedScore(
+          entryId,
+          request.resource.data.lastScoreId,
+          request.resource.data.totalSum,
+          request.resource.data.tesSum,
+          request.resource.data.pcsSum
+        );
+
+      allow update: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
+          'updatedAt', 'lastScoreId'
+        ])
+        && request.resource.data.entryId == entryId
+        && request.resource.data.sampleCount == resource.data.sampleCount + 1
+        && request.resource.data.totalSum - resource.data.totalSum >= 0
+        && request.resource.data.totalSum - resource.data.totalSum <= 400
+        && request.resource.data.tesSum - resource.data.tesSum >= 0
+        && request.resource.data.tesSum - resource.data.tesSum <= 400
+        && request.resource.data.pcsSum - resource.data.pcsSum >= 0
+        && request.resource.data.pcsSum - resource.data.pcsSum <= 400
+        && request.resource.data.updatedAt == request.time
+        && pairedScore(
+          entryId,
+          request.resource.data.lastScoreId,
+          request.resource.data.totalSum - resource.data.totalSum,
+          request.resource.data.tesSum - resource.data.tesSum,
+          request.resource.data.pcsSum - resource.data.pcsSum
+        );
+
+      allow delete: if false;
+    }
+  }
+}

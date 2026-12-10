@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { competitionData } from '../data/masterData'
+import { isFirebaseConfigured } from '../lib/firebase'
+import { firestoreAggregatedStatsProvider } from '../lib/scoreRepository'
 
 export interface RankBucket {
   label: string
@@ -93,13 +95,19 @@ export const mockAggregatedStatsProvider: AggregatedStatsProvider = {
   },
 }
 
+const defaultAggregatedStatsProvider = isFirebaseConfigured
+  ? firestoreAggregatedStatsProvider
+  : mockAggregatedStatsProvider
+
 export function useAggregatedStats(
   entryId: string | undefined,
-  provider: AggregatedStatsProvider = mockAggregatedStatsProvider,
+  provider: AggregatedStatsProvider = defaultAggregatedStatsProvider,
 ) {
   const [stats, setStats] = useState<AggregatedStats | null>(null)
   const [loading, setLoading] = useState(Boolean(entryId))
   const [error, setError] = useState<Error | null>(null)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  const refresh = useCallback(() => setRefreshVersion((version) => version + 1), [])
 
   useEffect(() => {
     let active = true
@@ -132,7 +140,7 @@ export function useAggregatedStats(
       active = false
       window.clearInterval(intervalId)
     }
-  }, [entryId, provider])
+  }, [entryId, provider, refreshVersion])
 
-  return { stats, loading, error }
+  return { stats, loading, error, refresh }
 }
