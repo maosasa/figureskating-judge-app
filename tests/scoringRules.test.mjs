@@ -10,8 +10,14 @@ const server = await createServer({
 const [
   { competitionData, sovByCode },
   {
+    completePendingEulerInsertion,
     createScoredElement,
+    createScoredElements,
+    createJumpPart,
+    formatJumpSequence,
     insertJumpAt,
+    parseJumpSequence,
+    replaceJumpAt,
     setJumpElementKind,
   },
   {
@@ -21,6 +27,10 @@ const [
     getRepeatReducedSoloElementIds,
     validateProgramRules,
   },
+  { getJumpCallValues },
+  { calculateAggregateUpdate },
+  { getScoreRevisionKey },
+  { createSavedProgramScore, parseSavedProgramScore },
   {
     calculateSpinLevel,
     calculateStSqLevel,
@@ -33,6 +43,10 @@ const [
   server.ssrLoadModule('/src/data/masterData.ts'),
   server.ssrLoadModule('/src/lib/elementParser.ts'),
   server.ssrLoadModule('/src/lib/scoringEngine.ts'),
+  server.ssrLoadModule('/src/utils/sov.ts'),
+  server.ssrLoadModule('/src/lib/scoreAggregation.ts'),
+  server.ssrLoadModule('/src/lib/scoreRevision.ts'),
+  server.ssrLoadModule('/src/lib/scoreRepository.ts'),
   server.ssrLoadModule('/src/utils/levelCalculator.ts'),
 ])
 
@@ -72,12 +86,158 @@ test('2026-27 SOV uses zero-value Euler, quint jumps and ChSp values', () => {
   assert.equal(sovByCode.has('5A'), false)
 })
 
+test('jump calls parse and format per component in protocol order', () => {
+  const code = '3Lze<+3Tq'
+  const jumps = parseJumpSequence(code)
+  assert.equal(formatJumpSequence(jumps), code)
+  assert.deepEqual(jumps[0].calls, { edge: 'e', rotation: '<' })
+  assert.deepEqual(jumps[1].calls, { rotation: 'q' })
+  assert.throws(() => parseJumpSequence('3Te!'), /ジャンプコード/)
+  assert.throws(() => parseJumpSequence('3Te'), /エッジコール/)
+})
+
+test('jump calls adjust BV and GOE width, including combination and second-half scoring', () => {
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lzq')[0]), {
+    baseValue: 5.9,
+    goeFactor: 0.59,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lz!')[0]), {
+    baseValue: 5.9,
+    goeFactor: 0.59,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lz<')[0]), {
+    baseValue: 4.72,
+    goeFactor: 0.47,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lze')[0]), {
+    baseValue: 4.72,
+    goeFactor: 0.47,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lzeq')[0]), {
+    baseValue: 4.72,
+    goeFactor: 0.47,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lze<')[0]), {
+    baseValue: 3.78,
+    goeFactor: 0.38,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('4T<<')[0]), {
+    baseValue: 4.2,
+    goeFactor: 0.42,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3A<<')[0]), {
+    baseValue: 3.3,
+    goeFactor: 0.33,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('1A<<')[0]), {
+    baseValue: 0,
+    goeFactor: 0,
+  })
+  assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lze<<')[0]), {
+    baseValue: 1.68,
+    goeFactor: 0.17,
+  })
+
+  const combination = createScoredElement('3Lz!+3T<', 1, { isSecondHalf: true })
+  const scored = calculateElementScore({ ...combination, goeGrade: 1 })
+  assert.equal(scored.baseValue, 10.19)
+  assert.equal(scored.goeValue, 0.59)
+})
+
+test('aggregate update counts new programs once and applies resubmission score deltas', () => {
+  const first = calculateAggregateUpdate(null, null, { total: 100, tes: 60, pcs: 40 })
+  assert.deepEqual(first, { sampleCount: 1, total: 100, tes: 60, pcs: 40 })
+
+  const updated = calculateAggregateUpdate(
+    first,
+    { total: 100, tes: 60, pcs: 40 },
+    { total: 90, tes: 55, pcs: 35 },
+  )
+  assert.deepEqual(updated, { sampleCount: 1, total: 90, tes: 55, pcs: 35 })
+
+  const withAnotherUser = calculateAggregateUpdate(
+    updated,
+    null,
+    { total: 120, tes: 70, pcs: 50 },
+  )
+  assert.deepEqual(withAnotherUser, { sampleCount: 2, total: 210, tes: 125, pcs: 85 })
+})
+
+test('score revision changes when calls, GOE, PCS or deductions change', () => {
+  const elements = [createScoredElement('3Lz!+3T<', 1)]
+  const pcs = { co: 8.5, pr: 8.5, ss: 8.5 }
+  const baseline = getScoreRevisionKey(elements, pcs, 0)
+  assert.equal(getScoreRevisionKey(structuredClone(elements), { ...pcs }, 0), baseline)
+  assert.notEqual(
+    getScoreRevisionKey([createScoredElement('3Lze+3T<', 1)], pcs, 0),
+    baseline,
+  )
+  assert.notEqual(
+    getScoreRevisionKey([{ ...elements[0], goeGrade: 1 }], pcs, 0),
+    baseline,
+  )
+  assert.notEqual(
+    getScoreRevisionKey(elements, { ...pcs, co: 8.75 }, 0),
+    baseline,
+  )
+  assert.notEqual(getScoreRevisionKey(elements, pcs, 1), baseline)
+})
+
+test('saved program details round-trip with jump calls and recomputed totals', () => {
+  const entry = seniorEntry
+  const elements = createScoredElements(entry)
+  elements[0] = createScoredElement('3Lze<+2Tq', 1)
+  elements[0].goeGrade = 2
+  const pcsValues = { co: 8.75, pr: 8.5, ss: 8.25 }
+  const deductionExtra = 1
+  const score = calculateProgramScore(
+    entry,
+    elements,
+    pcsValues,
+    deductionExtra + elements.filter((element) => element.isFall).length,
+  )
+  const saved = createSavedProgramScore({
+    uid: 'anonymous-test-user',
+    entry,
+    score,
+    elements,
+    pcsValues,
+    deductionExtra,
+  })
+  const restored = parseSavedProgramScore(saved, entry, 'anonymous-test-user')
+
+  assert.equal(restored.total, score.total)
+  assert.equal(restored.deductions, deductionExtra)
+  assert.equal(restored.elements[0].code, '3Lze<+2Tq')
+  assert.deepEqual(restored.elements[0].jumps[0].calls, { edge: 'e', rotation: '<' })
+  assert.deepEqual(restored.pcsValues, pcsValues)
+})
+
 test('Euler is zero-value, inserted between listed jumps, and not a jump count', () => {
   assert.equal(calculateBaseValue('3F+Eu+3S'), 9.6)
   const threeListed = createScoredElement('3F+3S+2A', 1)
   const withEuler = insertJumpAt(threeListed, 2, { rotations: null, type: 'Eu' })
   assert.equal(withEuler.code, '3F+3S+Eu+2A')
   assert.equal(withEuler.jumps.filter((jump) => jump.type !== 'Eu').length, 3)
+})
+
+test('a pending Euler can be completed after adding the next jump', () => {
+  const singleJump = createScoredElement('3F', 1)
+  const completed = completePendingEulerInsertion(
+    singleJump,
+    1,
+    createJumpPart(2, 'T'),
+  )
+  assert.equal(completed.code, '3F+Eu+2T')
+
+  const zeroPlaceholder = createScoredElement('0', 2)
+  const firstJump = replaceJumpAt(zeroPlaceholder, 0, createJumpPart(3, 'F'))
+  const completedFromZero = completePendingEulerInsertion(
+    firstJump,
+    1,
+    createJumpPart(2, 'T'),
+  )
+  assert.equal(completedFromZero.code, '3F+Eu+2T')
 })
 
 test('sequence elements use full jump values and require an Axel after the first jump', () => {

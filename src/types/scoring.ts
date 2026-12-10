@@ -2,6 +2,8 @@ import type { ElementCategory } from './competition'
 
 export type JumpType = 'A' | 'S' | 'T' | 'Lo' | 'F' | 'Lz' | 'Eu'
 export type JumpElementKind = 'SOLO' | 'COMBINATION' | 'SEQUENCE'
+export type JumpRotationCall = 'q' | '<' | '<<'
+export type JumpEdgeCall = '!' | 'e'
 export type PcsComponent = 'co' | 'pr' | 'ss'
 
 export interface SovEntry {
@@ -15,6 +17,10 @@ export interface SovEntry {
 export interface JumpPart {
   rotations: number | null
   type: JumpType
+  calls?: {
+    edge?: JumpEdgeCall
+    rotation?: JumpRotationCall
+  }
 }
 
 export interface ScoredElement {
