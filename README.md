@@ -11,6 +11,7 @@
 - ジャンプ・コンビネーション等の編集、回転不足・エッジコール、GOE、PCS、減点の即時計算
 - 採点確定時に匿名認証を行い、UIDとプログラム単位で採点明細をFirestoreと端末内へ保存
 - 採点済みプログラムを選ぶと前回の内容を復元し、変更がなければ再閲覧、変更時は上書き再送信
+- StSq・スピンのレベル要件チェックとレベル直接指定
 - 結果画面でFirestoreの投票数と平均スコアを表示
 - Firebase設定がないローカル環境ではモック統計を表示し、採点明細は同じブラウザーの端末内ストレージに保存
 
@@ -66,6 +67,8 @@ firebase deploy --only firestore:rules --project figureskating-judge-app
 - `src/data/sov_master.json`: 要素の基礎点・GOE係数マスター
 - `src/lib/scoringEngine.ts`: 要素点、TES、PCS、プログラムスコアの計算
 - `src/utils/sov.ts`: ジャンプの回転不足・エッジコール別基礎点とGOE幅
+- `src/utils/levelCalculator.ts`: StSq・スピンのレベル要件からレベルと基礎点を算出
+- `src/components/LevelChecklistDrawer.tsx`: 要素ごとのレベル要件チェックドロワー
 - `src/lib/firebase.ts`: Firebase初期化と匿名認証
 - `src/lib/scoreRepository.ts`: 採点明細の保存・復元、差分集計更新とFirestore集計値の取得
 - `src/hooks/useAggregatedStats.ts`: Firestoreまたはローカルモック統計の取得

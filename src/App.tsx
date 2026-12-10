@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
+import { LevelChecklistDrawer } from './components/LevelChecklistDrawer'
 import { competitionData, sovByCode } from './data/masterData'
 import { useAggregatedStats } from './hooks/useAggregatedStats'
 import {
@@ -186,6 +187,7 @@ export function App() {
   )
   const [editorType, setEditorType] = useState<JumpType | null>(initialJump?.type ?? null)
   const [editorError, setEditorError] = useState('')
+  const [isLevelDrawerOpen, setIsLevelDrawerOpen] = useState(false)
   const [pcs, setPcs] = useState<PcsValues>(() => getDefaultPcs(initialEntry.division))
   const [deductionExtra, setDeductionExtra] = useState(0)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
@@ -419,6 +421,7 @@ export function App() {
     setEditorRotation(plannedElements[0]?.jumps[jumpIndex]?.rotations ?? null)
     setEditorType(plannedElements[0]?.jumps[jumpIndex]?.type ?? null)
     setEditorError('')
+    setIsLevelDrawerOpen(false)
     setPcs(getDefaultPcs(entry.division))
     setDeductionExtra(0)
     setSubmitError(null)
@@ -477,6 +480,31 @@ export function App() {
     setEditorRotation(element.jumps[jumpIndex]?.rotations ?? null)
     setEditorType(element.jumps[jumpIndex]?.type ?? null)
     setEditorError('')
+    setIsLevelDrawerOpen(element.category === 'STEP' || element.category === 'SPIN')
+  }
+
+  function confirmLevelDrawer(code: string) {
+    if (!selectedElement || (selectedElement.category !== 'STEP' && selectedElement.category !== 'SPIN')) {
+      return
+    }
+
+    try {
+      const updated = createScoredElement(code, selectedElement.order, {
+        id: selectedElement.id,
+        isSecondHalf: selectedElement.isSecondHalf,
+        plannedCode: selectedElement.plannedCode,
+      })
+      updateElement({
+        ...updated,
+        goeGrade: selectedElement.goeGrade,
+        isNv: selectedElement.isNv,
+        isFall: selectedElement.isFall,
+      })
+      setIsLevelDrawerOpen(false)
+      setEditorError('')
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : 'レベルを反映できませんでした。')
+    }
   }
 
   function selectJumpIndex(index: number) {
@@ -1787,6 +1815,7 @@ export function App() {
                       : 'ローカルモック統計を表示しています。Firebase未設定のため採点は保存されません。'}
                   </div>
                 )}
+
               </div>
             </div>{/* 要素ごとの判定一覧 */}
             <div className="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5 lg:h-fit">
@@ -1860,6 +1889,14 @@ export function App() {
           </div>
         </div>
       )}
+
+      <LevelChecklistDrawer
+        element={selectedElement}
+        isOpen={isLevelDrawerOpen}
+        sov={sovByCode}
+        onClose={() => setIsLevelDrawerOpen(false)}
+        onConfirm={confirmLevelDrawer}
+      />
 
       {/* トースト通知 */}
       {toastMessage && (

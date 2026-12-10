@@ -28,6 +28,14 @@ const [
   { calculateAggregateUpdate },
   { getScoreRevisionKey },
   { createSavedProgramScore, parseSavedProgramScore },
+  {
+    calculateSpinLevel,
+    calculateStSqLevel,
+    createEmptySpinRequirements,
+    createEmptyStSqRequirements,
+    SPIN_FEATURES,
+    STSQ_TURN_TYPES,
+  },
 ] = await Promise.all([
   server.ssrLoadModule('/src/data/masterData.ts'),
   server.ssrLoadModule('/src/lib/elementParser.ts'),
@@ -36,6 +44,7 @@ const [
   server.ssrLoadModule('/src/lib/scoreAggregation.ts'),
   server.ssrLoadModule('/src/lib/scoreRevision.ts'),
   server.ssrLoadModule('/src/lib/scoreRepository.ts'),
+  server.ssrLoadModule('/src/utils/levelCalculator.ts'),
 ])
 
 after(async () => {
@@ -309,6 +318,80 @@ test('master free-skating plans follow 2026-27 structure', () => {
       entry.division === 'SENIOR' ? 1 : 0,
     )
   }
+})
+
+test('StSq variety levels use the specified performed-turn thresholds', () => {
+  const expectedLevels = [
+    [0, 'B'],
+    [4, 'B'],
+    [5, '1'],
+    [6, '1'],
+    [7, '2'],
+    [8, '2'],
+    [9, '3'],
+    [10, '3'],
+    [11, '4'],
+    [12, '4'],
+  ]
+
+  for (const [count, expectedLevel] of expectedLevels) {
+    const requirements = createEmptyStSqRequirements()
+    const slots = STSQ_TURN_TYPES.flatMap(({ key }) => [
+      [key, 'ccw'],
+      [key, 'cw'],
+    ])
+    for (const [turn, direction] of slots.slice(0, count)) {
+      requirements.turns[turn][direction] = true
+    }
+
+    assert.equal(calculateStSqLevel(requirements).varietyLevel, expectedLevel === 'B'
+      ? 0
+      : Number(expectedLevel))
+  }
+})
+
+test('StSq final level is capped by the variety and three additional requirements', () => {
+  const requirements = createEmptyStSqRequirements()
+  const slots = STSQ_TURN_TYPES.flatMap(({ key }) => [
+    [key, 'ccw'],
+    [key, 'cw'],
+  ])
+  for (const [turn, direction] of slots.slice(0, 9)) {
+    requirements.turns[turn][direction] = true
+  }
+
+  assert.equal(calculateStSqLevel(requirements).level, '1')
+  requirements.bothDirections = true
+  assert.equal(calculateStSqLevel(requirements).level, '2')
+  requirements.upperBodyMovement = true
+  assert.equal(calculateStSqLevel(requirements).level, '3')
+  requirements.difficultCombinations = true
+  assert.equal(calculateStSqLevel(requirements).level, '3')
+
+  for (const { key } of STSQ_TURN_TYPES.slice(0, 6)) {
+    requirements.turns[key].ccw = true
+    requirements.turns[key].cw = true
+  }
+  assert.equal(calculateStSqLevel(requirements).level, '4')
+  assert.equal(calculateStSqLevel(requirements).baseValue, 4.1)
+})
+
+test('Spin level counts features up to level 4 and applies V to code and value', () => {
+  for (let count = 0; count <= SPIN_FEATURES.length; count += 1) {
+    const requirements = createEmptySpinRequirements()
+    for (const { key } of SPIN_FEATURES.slice(0, count)) {
+      requirements.features[key] = true
+    }
+    const expectedLevel = count === 0 ? 'B' : String(Math.min(count, 4))
+    const result = calculateSpinLevel('CCoSp', requirements)
+    assert.equal(result.level, expectedLevel)
+    assert.equal(result.code, `CCoSp${expectedLevel}`)
+  }
+
+  const vMarked = createEmptySpinRequirements(true)
+  vMarked.features.difficultVariationOne = true
+  assert.equal(calculateSpinLevel('CCoSp', vMarked).code, 'CCoSp1V')
+  assert.equal(calculateSpinLevel('CCoSp', vMarked).baseValue, 1.8)
 })
 
 test('OPEN demo category has six fictional FS entries and preserves the 48 official entries', () => {
