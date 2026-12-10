@@ -172,6 +172,9 @@ export function App() {
         .sort((left, right) => left.starting_order - right.starting_order),
     [category, segment],
   )
+  const nextSkater = visibleEntries.find(
+    (entry) => entry.starting_order > selectedEntry.starting_order,
+  )
 
   const selectedElement =
     elements.find((element) => element.id === selectedElementId) ?? elements[0] ?? null
@@ -258,6 +261,14 @@ export function App() {
   function resetCurrentScore() {
     startJudging(selectedEntry)
     showToast('予定構成・スコアを初期状態にリセットしました')
+  }
+
+  function handleNextSkater() {
+    if (nextSkater) {
+      startJudging(nextSkater)
+    } else {
+      setScreen('lobby')
+    }
   }
 
   function selectElement(element: ScoredElement) {
@@ -1328,10 +1339,13 @@ export function App() {
               </button>
               <button
                 type="button"
-                onClick={() => setScreen('lobby')}
+                onClick={handleNextSkater}
                 className="game-btn w-full py-3 rounded-2xl bg-brandCyan text-white font-extrabold text-xs shadow-btn-cyan flex items-center justify-center gap-2"
               >
-                <i className="fa-solid fa-list-ol" /> 次の選手を採点する
+                <i className={`fa-solid ${nextSkater ? 'fa-forward' : 'fa-list-ol'}`} />
+                {nextSkater
+                  ? '次の選手を採点する'
+                  : '選手一覧へ戻る'}
               </button>
             </div>
           </div>
