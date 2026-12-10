@@ -205,15 +205,24 @@ export function App() {
 
   function scrollToPcs() {
     setActiveSection('PCS')
-    pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    requestAnimationFrame(() => {
+      const container = scrollContainerRef.current
+      if (!container) return
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'smooth',
+      })
+    })
   }
 
   function handleJudgeScroll() {
     const container = scrollContainerRef.current
     const pcsEl = pcsSectionRef.current
     if (!container || !pcsEl) return
+    const isAtBottom =
+      container.scrollTop + container.clientHeight >= container.scrollHeight - 16
     const threshold = pcsEl.offsetTop - container.offsetTop - 40
-    const nextSection = container.scrollTop >= threshold ? 'PCS' : 'TES'
+    const nextSection = isAtBottom || container.scrollTop >= threshold ? 'PCS' : 'TES'
     if (nextSection !== activeSection) {
       setActiveSection(nextSection)
     }
@@ -1055,7 +1064,7 @@ export function App() {
             </div>
 
             {/* セクション2：PCS ＆ 追加ディダクション（下部配置・スクロール移動先） */}
-            <div ref={pcsSectionRef} className="pt-2 pb-6 space-y-4 scroll-mt-2">
+            <div ref={pcsSectionRef} className="pt-2 pb-24 space-y-4 scroll-mt-2">
               <div className="flex items-center gap-2 px-1">
                 <div className="h-px bg-sky-200 flex-1" />
                 <span className="text-[11px] font-extrabold text-brandCyan tracking-wider uppercase">
