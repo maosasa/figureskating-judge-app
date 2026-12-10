@@ -24,32 +24,71 @@ import type { CompetitionCategory, CompetitionEntry, Segment } from './types/com
 import type { JumpType, PcsComponent, PcsValues, ScoredElement } from './types/scoring'
 
 const categoryOptions: { value: CompetitionCategory; label: string }[] = [
-  { value: 'JUNIOR_MEN', label: 'Jr 男子' },
-  { value: 'JUNIOR_WOMEN', label: 'Jr 女子' },
-  { value: 'MEN', label: '男子' },
-  { value: 'WOMEN', label: '女子' },
+  { value: 'MEN', label: 'MEN' },
+  { value: 'WOMEN', label: 'WOMEN' },
+  { value: 'JUNIOR_MEN', label: 'JR MEN' },
+  { value: 'JUNIOR_WOMEN', label: 'JR WOMEN' },
 ]
-const pcsOptions: { key: PcsComponent; label: string }[] = [
-  { key: 'co', label: '構成 / CO' },
-  { key: 'pr', label: '演技 / PR' },
-  { key: 'ss', label: 'スケーティング / SS' },
+
+const pcsOptions: {
+  key: PcsComponent
+  code: string
+  label: string
+  subLabel: string
+  accentText: string
+  plusBg: string
+}[] = [
+  {
+    key: 'co',
+    code: 'CO',
+    label: '構成',
+    subLabel: 'Composition',
+    accentText: 'text-brandCyan',
+    plusBg: 'bg-sky-100 hover:bg-sky-200 text-brandCyan',
+  },
+  {
+    key: 'pr',
+    code: 'PR',
+    label: 'プレゼンテーション',
+    subLabel: 'Presentation',
+    accentText: 'text-brandOrange',
+    plusBg: 'bg-orange-100 hover:bg-orange-200 text-brandOrange',
+  },
+  {
+    key: 'ss',
+    code: 'SK',
+    label: 'スケーティング技術',
+    subLabel: 'Skating Skills',
+    accentText: 'text-brandMagenta',
+    plusBg: 'bg-rose-100 hover:bg-rose-200 text-brandMagenta',
+  },
 ]
+
 const jumpRotations = [0, 1, 2, 3, 4, 5]
 const jumpTypes: Exclude<JumpType, 'Eu'>[] = ['T', 'S', 'Lo', 'F', 'Lz', 'A']
-const goeGrades = Array.from({ length: 11 }, (_, index) => index - 5)
-const initialEntry = competitionData.entries.find(
-  (entry) => entry.category === 'MEN' && entry.segment === 'FS',
-) ?? competitionData.entries[0]
-const initialElements = createScoredElements(initialEntry)
+const spinStepLevels = ['B', '1', '2', '3', '4']
+const goeGrades = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5]
 
-function getInitialJumpIndex(element: ScoredElement | undefined): number {
-  if (!element || element.category !== 'JUMP') return 0
-  if (element.jumps.length === 1 && element.jumps[0].rotations === 0) return 0
-  return Math.min(element.jumps.length, MAX_JUMP_PARTS - 1)
+const COUNTRY_FLAGS: Record<string, string> = {
+  JPN: '🇯🇵',
+  USA: '🇺🇸',
+  KOR: '🇰🇷',
+  CHN: '🇨🇳',
+  FRA: '🇫🇷',
+  ITA: '🇮🇹',
+  CAN: '🇨🇦',
+  GEO: '🇬🇪',
+  KAZ: '🇰🇿',
+  BEL: '🇧🇪',
+  SUI: '🇨🇭',
+  NZL: '🇳🇿',
+  THA: '🇹🇭',
+  EST: '🇪🇪',
 }
 
-const initialJumpIndex = getInitialJumpIndex(initialElements[0])
-const initialJump = initialElements[0]?.jumps[initialJumpIndex]
+function getCountryFlag(countryCode: string): string {
+  return COUNTRY_FLAGS[countryCode] ?? '⛸️'
+}
 
 function formatScore(value: number): string {
   return value.toFixed(2)
@@ -70,44 +109,93 @@ function formatScheduleDate(entry: CompetitionEntry): string {
   return `${date} JST`
 }
 
-function App() {
-  const [view, setView] = useState<'judge' | 'stats'>('judge')
+function getInitialJumpIndex(element: ScoredElement | undefined): number {
+  if (!element || element.category !== 'JUMP') return 0
+  if (element.jumps.length === 1 && element.jumps[0].rotations === 0) return 0
+  return Math.min(element.jumps.length, MAX_JUMP_PARTS - 1)
+}
+
+function getGoeButtonClass(grade: number, isSelected: boolean): string {
+  if (!isSelected) {
+    return 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+  }
+  if (grade === 5) {
+    return 'bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 text-slate-900 shadow-btn-yellow ring-2 ring-amber-300'
+  }
+  if (grade >= 1) {
+    return 'bg-emerald-500 text-white shadow-sm'
+  }
+  if (grade === 0) {
+    return 'bg-brandCyan text-white shadow-btn-cyan'
+  }
+  if (grade <= -4) {
+    return 'bg-brandMagenta text-white shadow-btn-magenta'
+  }
+  return 'bg-brandOrange text-white shadow-btn-orange'
+}
+
+const initialEntry =
+  competitionData.entries.find((entry) => entry.category === 'MEN' && entry.segment === 'FS') ??
+  competitionData.entries[0]
+
+const initialElements = createScoredElements(initialEntry)
+const initialJumpIndex = getInitialJumpIndex(initialElements[0])
+const initialJump = initialElements[0]?.jumps[initialJumpIndex]
+
+export function App() {
+  // 画面遷移: 'lobby' (選手一覧) | 'judge' (採点) | 'result' (結果・統計)
+  const [screen, setScreen] = useState<'lobby' | 'judge' | 'result'>('lobby')
+  const [judgeTab, setJudgeTab] = useState<'TES' | 'PCS'>('TES')
+
   const [category, setCategory] = useState<CompetitionCategory>(initialEntry.category)
   const [segment, setSegment] = useState<Segment>(initialEntry.segment)
-  const [selectedEntry, setSelectedEntry] = useState<CompetitionEntry | null>(initialEntry)
+  const [selectedEntry, setSelectedEntry] = useState<CompetitionEntry>(initialEntry)
   const [elements, setElements] = useState<ScoredElement[]>(initialElements)
-  const [selectedElementId, setSelectedElementId] = useState(
-    initialElements[0]?.id ?? '',
+  const [selectedElementId, setSelectedElementId] = useState<string>(initialElements[0]?.id ?? '')
+  const [selectedJumpIndex, setSelectedJumpIndex] = useState<number>(initialJumpIndex)
+  const [editorRotation, setEditorRotation] = useState<number | null>(
+    initialJump?.rotations ?? null,
   )
-  const [selectedJumpIndex, setSelectedJumpIndex] = useState(initialJumpIndex)
-  const [editorRotation, setEditorRotation] = useState<number | null>(initialJump?.rotations ?? null)
   const [editorType, setEditorType] = useState<JumpType | null>(initialJump?.type ?? null)
   const [editorError, setEditorError] = useState('')
   const [pcs, setPcs] = useState<PcsValues>(() => getDefaultPcs(initialEntry.division))
   const [deductionExtra, setDeductionExtra] = useState(0)
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   const visibleEntries = useMemo(
-    () => competitionData.entries
-      .filter((entry) => entry.category === category && entry.segment === segment)
-      .sort((left, right) => left.starting_order - right.starting_order),
+    () =>
+      competitionData.entries
+        .filter((entry) => entry.category === category && entry.segment === segment)
+        .sort((left, right) => left.starting_order - right.starting_order),
     [category, segment],
   )
-  const selectedElement = elements.find((element) => element.id === selectedElementId) ?? null
+
+  const selectedElement =
+    elements.find((element) => element.id === selectedElementId) ?? elements[0] ?? null
+
   const fallCount = elements.filter((element) => element.isFall).length
   const deductions = fallCount + deductionExtra
+
   const score = useMemo(
-    () => selectedEntry
-      ? calculateProgramScore(selectedEntry, elements, pcs, deductions, sovByCode)
-      : null,
+    () => calculateProgramScore(selectedEntry, elements, pcs, deductions, sovByCode),
     [selectedEntry, elements, pcs, deductions],
   )
+
   const repeatReducedElementIds = useMemo(
-    () => selectedEntry ? getRepeatReducedSoloElementIds(selectedEntry, elements) : new Set<string>(),
+    () => getRepeatReducedSoloElementIds(selectedEntry, elements),
     [selectedEntry, elements],
   )
-  const { stats, loading: statsLoading, error: statsError } = useAggregatedStats(selectedEntry?.id)
 
-  function chooseEntry(entry: CompetitionEntry) {
+  const { stats, loading: statsLoading, error: statsError } = useAggregatedStats(selectedEntry.id)
+
+  function showToast(msg: string) {
+    setToastMessage(msg)
+    window.setTimeout(() => {
+      setToastMessage((prev) => (prev === msg ? null : prev))
+    }, 2400)
+  }
+
+  function startJudging(entry: CompetitionEntry) {
     const plannedElements = createScoredElements(entry)
     setSelectedEntry(entry)
     setElements(plannedElements)
@@ -119,15 +207,13 @@ function App() {
     setEditorError('')
     setPcs(getDefaultPcs(entry.division))
     setDeductionExtra(0)
+    setJudgeTab('TES')
+    setScreen('judge')
   }
 
-  function changeFilters(nextCategory: CompetitionCategory, nextSegment: Segment) {
-    setCategory(nextCategory)
-    setSegment(nextSegment)
-    const nextEntry = competitionData.entries
-      .filter((entry) => entry.category === nextCategory && entry.segment === nextSegment)
-      .sort((left, right) => left.starting_order - right.starting_order)[0]
-    if (nextEntry) chooseEntry(nextEntry)
+  function resetCurrentScore() {
+    startJudging(selectedEntry)
+    showToast('予定構成・スコアを初期状態にリセットしました')
   }
 
   function selectElement(element: ScoredElement) {
@@ -141,11 +227,13 @@ function App() {
 
   function selectJumpIndex(index: number) {
     if (
-      !selectedElement
-      || index < 0
-      || index > selectedElement.jumps.length
-      || index >= MAX_JUMP_PARTS
-    ) return
+      !selectedElement ||
+      index < 0 ||
+      index > selectedElement.jumps.length ||
+      index >= MAX_JUMP_PARTS
+    ) {
+      return
+    }
     setSelectedJumpIndex(index)
     const jump = selectedElement.jumps[index]
     setEditorRotation(jump?.rotations ?? null)
@@ -153,28 +241,27 @@ function App() {
     setEditorError('')
   }
 
-  function appendJumpSlot() {
-    if (!selectedElement || selectedElement.category !== 'JUMP') return
-    selectJumpIndex(selectedElement.jumps.length)
-    setEditorRotation(null)
-    setEditorType(null)
-  }
-
   function updateElement(updated: ScoredElement) {
-    setElements((current) => current.map((element) => element.id === updated.id ? updated : element))
+    setElements((current) =>
+      current.map((element) => (element.id === updated.id ? updated : element)),
+    )
   }
 
   function commitJumpEdit(jump: ReturnType<typeof createEulerJump>) {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
     try {
-      const replacingBlank = selectedElement.jumps.length === 1
-        && selectedElement.jumps[0].rotations === 0
-        && selectedJumpIndex === 0
+      const replacingBlank =
+        selectedElement.jumps.length === 1 &&
+        selectedElement.jumps[0].rotations === 0 &&
+        selectedJumpIndex === 0
       const isExistingJump = selectedJumpIndex < selectedElement.jumps.length
-      const updated = replacingBlank || isExistingJump
-        ? replaceJumpAt(selectedElement, selectedJumpIndex, jump)
-        : addJumpToCombination(selectedElement, jump)
+      const updated =
+        replacingBlank || isExistingJump
+          ? replaceJumpAt(selectedElement, selectedJumpIndex, jump)
+          : addJumpToCombination(selectedElement, jump)
+
       updateElement(updated)
+
       if (replacingBlank) {
         setSelectedJumpIndex(0)
       } else if (!isExistingJump) {
@@ -204,7 +291,6 @@ function App() {
       setEditorType(null)
       return
     }
-
     setEditorRotation(rotation)
     if (editorType && editorType !== 'Eu') {
       commitJumpEdit(createJumpPart(rotation, editorType))
@@ -226,12 +312,14 @@ function App() {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
     try {
       const currentJump = selectedElement.jumps[selectedJumpIndex]
-      const eulerIndex = currentJump?.type === 'Eu'
-        ? selectedJumpIndex
-        : Math.min(Math.max(selectedJumpIndex, 1), selectedElement.jumps.length - 1)
-      const updated = currentJump?.type === 'Eu'
-        ? replaceJumpAt(selectedElement, eulerIndex, createEulerJump())
-        : insertJumpAt(selectedElement, eulerIndex, createEulerJump())
+      const eulerIndex =
+        currentJump?.type === 'Eu'
+          ? selectedJumpIndex
+          : Math.min(Math.max(selectedJumpIndex, 1), selectedElement.jumps.length - 1)
+      const updated =
+        currentJump?.type === 'Eu'
+          ? replaceJumpAt(selectedElement, eulerIndex, createEulerJump())
+          : insertJumpAt(selectedElement, eulerIndex, createEulerJump())
       updateElement(updated)
       setSelectedJumpIndex(eulerIndex)
       setEditorRotation(null)
@@ -242,8 +330,8 @@ function App() {
     }
   }
 
-  function resetJumpElement() {
-    if (!selectedElement || selectedElement.category !== 'JUMP') return
+  function resetSelectedElement() {
+    if (!selectedElement) return
     try {
       const restored = createScoredElement(selectedElement.plannedCode, selectedElement.order, {
         id: selectedElement.id,
@@ -262,12 +350,13 @@ function App() {
       setEditorType(restored.jumps[jumpIndex]?.type ?? null)
       setEditorError('')
     } catch (error) {
-      setEditorError(error instanceof Error ? error.message : '予定構成に戻せませんでした。')
+      setEditorError(error instanceof Error ? error.message : '予定要素に戻せませんでした。')
     }
   }
 
   function deleteLastJump() {
-    if (!selectedElement || selectedElement.category !== 'JUMP' || selectedElement.jumps.length === 0) return
+    if (!selectedElement || selectedElement.category !== 'JUMP' || selectedElement.jumps.length === 0)
+      return
     try {
       const lastIndex = selectedElement.jumps.length - 1
       const updated = removeJumpAt(selectedElement, lastIndex)
@@ -283,705 +372,876 @@ function App() {
     }
   }
 
-  function toggleSelectedSpinV() {
-    if (!selectedElement || selectedElement.category !== 'SPIN') return
-    updateElement(toggleSpinVMark(selectedElement))
-  }
-
-  function selectChoreographicSpin() {
-    if (!selectedElement || selectedElement.category !== 'CHOREO') return
-    if (selectedEntry?.segment !== 'FS') {
-      setEditorError('ChSpはFS専用要素です。')
-      return
-    }
+  function changeElementLevel(nextLevel: string) {
+    if (!selectedElement || selectedElement.category === 'JUMP') return
     try {
-      const choreographicSpin = createScoredElement('ChSp1', selectedElement.order, {
+      const basePrefix = selectedElement.code.replace(/[B1-4]V?$/, '')
+      const vSuffix = selectedElement.code.endsWith('V') ? 'V' : ''
+      const nextCode = `${basePrefix}${nextLevel}${vSuffix}`
+      const updated = createScoredElement(nextCode, selectedElement.order, {
         id: selectedElement.id,
         isSecondHalf: selectedElement.isSecondHalf,
         plannedCode: selectedElement.plannedCode,
       })
-      updateElement({ ...choreographicSpin, goeGrade: selectedElement.goeGrade })
+      updateElement({
+        ...updated,
+        goeGrade: selectedElement.goeGrade,
+        isNv: selectedElement.isNv,
+        isFall: selectedElement.isFall,
+      })
       setEditorError('')
     } catch (error) {
-      setEditorError(error instanceof Error ? error.message : 'ChSpを反映できませんでした。')
+      setEditorError(error instanceof Error ? error.message : 'レベルを変更できませんでした。')
     }
   }
 
-  function updateGoe(elementId: string, goeGrade: number) {
-    setElements((current) => current.map((element) =>
-      element.id === elementId ? { ...element, goeGrade } : element,
-    ))
+  function toggleSecondHalf() {
+    if (!selectedElement || selectedElement.category !== 'JUMP') return
+    updateElement({
+      ...selectedElement,
+      isSecondHalf: !selectedElement.isSecondHalf,
+    })
   }
 
-  function toggleNv(elementId: string) {
-    setElements((current) => current.map((element) =>
-      element.id === elementId ? { ...element, isNv: !element.isNv } : element,
-    ))
+  function updateGoe(elementId: string, goeGrade: number) {
+    setElements((current) =>
+      current.map((element) => (element.id === elementId ? { ...element, goeGrade } : element)),
+    )
   }
 
   function toggleFall(elementId: string) {
-    setElements((current) => current.map((element) =>
-      element.id === elementId
-        ? { ...element, isFall: !element.isFall, goeGrade: element.isFall ? element.goeGrade : -5 }
-        : element,
-    ))
+    setElements((current) =>
+      current.map((element) =>
+        element.id === elementId
+          ? {
+              ...element,
+              isFall: !element.isFall,
+              goeGrade: element.isFall ? element.goeGrade : -5,
+            }
+          : element,
+      ),
+    )
   }
 
-  function updatePcs(component: PcsComponent, value: number) {
-    setPcs((current) => ({ ...current, [component]: value }))
+  function adjustPcs(component: PcsComponent, delta: number) {
+    setPcs((current) => {
+      const next = Math.min(10, Math.max(0.25, +(current[component] + delta).toFixed(2)))
+      return { ...current, [component]: next }
+    })
   }
 
-  const isEditingJump = selectedElement?.category === 'JUMP'
+  function handleShareScore() {
+    const text = `【SKATE JUDGE!】${selectedEntry.skater_name} (${selectedEntry.segment}) を採点しました！\nTOTAL: ${formatScore(score.total)} (TES ${formatScore(score.tes)} / PCS ${formatScore(score.pcs)}) #フィギュアスケート #GPファイナル`
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text)
+      showToast('採点結果をクリップボードにコピーしました！')
+    }
+  }
+
+  const selectedElementScore = selectedElement
+    ? calculateElementScore(
+        selectedElement,
+        sovByCode,
+        repeatReducedElementIds.has(selectedElement.id),
+      )
+    : null
 
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-[402px] overflow-x-clip bg-ice text-ink shadow-2xl">
-      <header className="sticky top-0 z-30 border-b border-slate-700 bg-slate-950 pt-[calc(env(safe-area-inset-top)+0.125rem)] text-white shadow-xl">
-        <div className="px-2 pb-1">
-          <div className="flex items-center justify-between gap-3">
-            <a className="min-w-0 truncate text-[9px] font-black tracking-tight text-white no-underline" href="/">
-              GPF <span className="text-violet-300">JUDGE PLAY</span>
-            </a>
-            <nav aria-label="メインメニュー" className="flex shrink-0 rounded-lg bg-slate-800 p-0.5">
-              <button
-                aria-pressed={view === 'judge'}
-                className={`min-h-6 rounded-md px-2 py-0.5 text-[8px] font-extrabold ${
-                  view === 'judge' ? 'bg-violet text-white' : 'text-slate-300'
-                }`}
-                onClick={() => setView('judge')}
-                type="button"
-              >
-                採点
-              </button>
-              <button
-                aria-pressed={view === 'stats'}
-                className={`min-h-6 rounded-md px-2 py-0.5 text-[8px] font-extrabold ${
-                  view === 'stats' ? 'bg-violet text-white' : 'text-slate-300'
-                }`}
-                onClick={() => setView('stats')}
-                type="button"
-              >
-                統計
-              </button>
-            </nav>
-          </div>
+    <div
+      id="app-shell"
+      className="w-full max-w-[440px] h-[100dvh] sm:h-[850px] bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden relative"
+    >
+      {/* =====================================================================
+          SCREEN 1: 大会・選手選択画面（ロビー）
+      ====================================================================== */}
+      {screen === 'lobby' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <header className="bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
+            <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full" />
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="inline-block bg-brandYellow text-slate-900 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full tracking-wider uppercase mb-1 shadow-sm">
+                  FAN JUDGE SIMULATOR
+                </span>
+                <h1 className="font-display text-2xl font-bold tracking-tight flex items-center gap-2">
+                  <i className="fa-solid fa-person-skating text-brandYellow" />
+                  SKATE JUDGE!
+                </h1>
+              </div>
+              <div className="text-right">
+                <div className="text-[11px] font-bold bg-white/20 px-2.5 py-1 rounded-xl backdrop-blur-sm">
+                  GPファイナル 2026
+                </div>
+              </div>
+            </div>
+          </header>
 
-          <div className="mt-0.5 grid grid-cols-3 gap-1">
-            <label className="min-w-0">
-              <select
-                aria-label="カテゴリー"
-                className="min-h-6 w-full rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
-                onChange={(event) => changeFilters(event.target.value as CompetitionCategory, segment)}
-                value={category}
-              >
-                {categoryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0">
-              <select
-                aria-label="セグメント"
-                className="min-h-6 w-full rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
-                onChange={(event) => changeFilters(category, event.target.value as Segment)}
-                value={segment}
-              >
-                <option value="SP">ショート (SP)</option>
-                <option value="FS">フリー (FS)</option>
-              </select>
-            </label>
-            <label className="min-w-0">
-              <select
-                aria-label="選手"
-                className="min-h-6 w-full truncate rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
-                onChange={(event) => {
-                  const entry = visibleEntries.find((candidate) => candidate.id === event.target.value)
-                  if (entry) chooseEntry(entry)
-                }}
-                value={selectedEntry?.id ?? ''}
-              >
-                {visibleEntries.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    #{entry.starting_order} {entry.skater_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {view === 'judge' && selectedEntry && score && (
-            <>
-              <div className="mt-0.5 grid grid-cols-5 divide-x divide-slate-700 rounded-md bg-slate-900 px-0.5 py-0.5 text-center">
-                <ScoreMetric label="TES" value={formatScore(score.tes)} />
-                <ScoreMetric label="PCS" value={formatScore(score.pcs)} />
-                <ScoreMetric label="DED" value={score.deductions ? `-${formatScore(score.deductions)}` : '0.00'} />
-                <ScoreMetric label="TOTAL" value={formatScore(score.total)} highlight />
+          {/* カテゴリ＆セグメント選択バー */}
+          <div className="px-4 pt-3 pb-2 shrink-0 space-y-2">
+            <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-sky-100">
+              {categoryOptions.map((opt) => (
                 <button
-                  className="min-h-6 rounded bg-violet px-1 text-[7px] font-black text-white"
-                  onClick={() => document.getElementById('pcs-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  key={opt.value}
                   type="button"
+                  onClick={() => setCategory(opt.value)}
+                  className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                    category === opt.value
+                      ? 'bg-brandCyan text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-100'
+                  }`}
                 >
-                  PCS
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex bg-white p-1 rounded-xl shadow-sm border border-sky-100 flex-1">
+                <button
+                  type="button"
+                  onClick={() => setSegment('SP')}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                    segment === 'SP'
+                      ? 'bg-brandOrange text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  SHORT (SP)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSegment('FS')}
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${
+                    segment === 'FS'
+                      ? 'bg-brandOrange text-white shadow-sm'
+                      : 'text-slate-500 hover:bg-slate-50'
+                  }`}
+                >
+                  FREE (FS)
                 </button>
               </div>
-              {selectedElement && (
-                <div className="mt-0.5 rounded-md border border-cyan-400/40 bg-slate-800 p-1">
-                  <div className="flex min-w-0 items-center gap-0.5">
-                    <span className="shrink-0 rounded bg-cyan-400 px-1 py-0.5 font-mono text-[8px] font-black text-slate-950">
+              <div className="text-[11px] font-bold text-slate-500 bg-white px-3 py-2 rounded-xl border border-sky-100">
+                <i className="fa-solid fa-users text-brandCyan mr-1" />
+                {visibleEntries.length}名
+              </div>
+            </div>
+          </div>
+
+          {/* 滑走順リスト */}<div className="flex-1 overflow-y-auto phone-scroll px-4 pb-6 space-y-3">
+            {visibleEntries.map((entry) => {
+              const plannedPreview =
+                entry.planned_elements
+                  .slice(0, 4)
+                  .map((el) => el.default_code)
+                  .join(' / ') + ' ...'
+
+              return (
+                <div
+                  key={entry.id}
+                  onClick={() => startJudging(entry)}
+                  className="game-btn cursor-pointer bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 hover:border-brandCyan transition flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brandCyan to-sky-500 text-white font-display font-bold text-lg flex items-center justify-center shrink-0 shadow-sm">
+                      #{entry.starting_order}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-base">{getCountryFlag(entry.country)}</span>
+                        <h3 className="font-extrabold text-sm text-slate-800 truncate">
+                          {entry.skater_name}
+                        </h3>
+                      </div>
+                      <p className="text-[11px] font-bold text-slate-400 truncate mt-0.5">
+                        {formatScheduleDate(entry)} ・ {plannedPreview}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center gap-1 bg-brandYellow text-slate-900 font-extrabold text-xs px-3 py-2 rounded-2xl shadow-btn-yellow shrink-0">
+                    採点 <i className="fa-solid fa-play text-[10px]" />
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          <footer className="bg-white/90 border-t border-sky-100 px-4 py-2 text-[10px] text-slate-500 text-center shrink-0">
+            ※本アプリはISU及び大会公式とは無関係の非公式ファン体験アプリです。
+          </footer>
+        </div>
+      )}
+
+      {/* =====================================================================
+          SCREEN 2: メイン採点画面（上部固定要素変更パッド ＋ 下部GOE採点リスト）
+      ====================================================================== */}
+      {screen === 'judge' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* 上部固定ダークヘッダー */}
+          <header className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2">
+            {/* 1段目：戻る・選手名・リアルタイム合計スコア */}
+            <div className="flex items-center justify-between gap-1.5">
+              <button
+                type="button"
+                onClick={() => setScreen('lobby')}
+                className="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 px-2.5 py-1.5 rounded-xl flex items-center gap-1 shrink-0"
+              >
+                <i className="fa-solid fa-chevron-left" /> 一覧
+              </button>
+
+              <div className="min-w-0 flex-1 text-center">
+                <div className="font-extrabold text-xs truncate">
+                  <span>{getCountryFlag(selectedEntry.country)}</span>{' '}
+                  <span>{selectedEntry.skater_name}</span>
+                  <span className="ml-1 text-[9px] bg-brandOrange text-white px-1.5 py-0.5 rounded-full">
+                    {selectedEntry.segment}
+                  </span>
+                </div>
+                <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-slate-300 mt-0.5">
+                  <span>
+                    TES{' '}
+                    <strong className="text-brandCyan font-display text-xs">
+                      {formatScore(score.tes)}
+                    </strong>
+                  </span>
+                  <span>/</span>
+                  <span>
+                    PCS{' '}
+                    <strong className="text-brandYellow font-display text-xs">
+                      {formatScore(score.pcs)}
+                    </strong>
+                  </span>
+                  <span>/</span>
+                  <span className="text-white bg-brandMagenta px-1.5 py-0.5 rounded">
+                    TOT <strong className="font-display text-xs">{formatScore(score.total)}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={resetCurrentScore}
+                title="全リセット"
+                className="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl shrink-0"
+              >
+                <i className="fa-solid fa-rotate-right" />
+              </button>
+            </div>
+
+            {/* 2段目：TES / PCS タブ切り替え */}
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setJudgeTab('TES')}
+                className={`py-1.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                  judgeTab === 'TES'
+                    ? 'bg-brandCyan text-white shadow-btn-cyan'
+                    : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                <i className="fa-solid fa-bolt" /> 技術要素 (TES)
+              </button>
+              <button
+                type="button"
+                onClick={() => setJudgeTab('PCS')}
+                className={`py-1.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
+                  judgeTab === 'PCS'
+                    ? 'bg-brandYellow text-slate-900 shadow-btn-yellow'
+                    : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                <i className="fa-solid fa-sliders" /> PCS・減点
+              </button>
+            </div>
+
+            {/* 3段目：【常設・要素変更コマンドパッド】（TESタブ選択時） */}
+            {judgeTab === 'TES' && selectedElement && selectedElementScore && (
+              <div className="bg-slate-800/95 rounded-2xl p-2.5 border-2 border-brandCyan/60 space-y-2">
+                {/* 選択中要素のステータス行 */}
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="bg-brandYellow text-slate-900 font-display font-black text-xs px-2 py-0.5 rounded-lg shrink-0">
                       #{selectedElement.order}
                     </span>
-                    {isEditingJump
-                      ? selectedElement.jumps.map((jump, index) => (
-                        <Fragment key={`${selectedElement.id}-part-${index}`}>
-                          {index > 0 && <span className="font-mono text-[7px] text-slate-400">+</span>}
-                          <button
-                            aria-label={`構成パーツ ${jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}`}
-                            aria-pressed={selectedJumpIndex === index}
-                            className={`min-h-5 shrink-0 rounded px-1 font-mono text-[8px] font-bold ${
-                              selectedJumpIndex === index
-                                ? 'bg-cyan-400 text-slate-950'
-                                : 'bg-slate-700 text-slate-100'
-                            }`}
-                            onClick={() => selectJumpIndex(index)}
-                            type="button"
-                          >
-                            {jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}
-                          </button>
-                        </Fragment>
-                      ))
-                      : <strong className="min-w-0 max-w-[5rem] truncate font-mono text-[9px]">{selectedElement.code}</strong>}
-                    {isEditingJump && selectedElement.jumps.length < MAX_JUMP_PARTS && (
-                      <button
-                        aria-label="ジャンプ構成パーツを追加"
-                        aria-pressed={selectedJumpIndex === selectedElement.jumps.length}
-                        className={`min-h-5 shrink-0 rounded px-1 font-mono text-[8px] font-bold ${
-                          selectedJumpIndex === selectedElement.jumps.length
-                            ? 'bg-cyan-400 text-slate-950'
-                            : 'bg-slate-700 text-slate-100'
-                        }`}
-                        onClick={appendJumpSlot}
-                        type="button"
-                      >
-                        +
-                      </button>
+
+                    {selectedElement.category === 'JUMP' ? (
+                      <div className="flex items-center gap-1 min-w-0 overflow-x-auto">
+                        {selectedElement.jumps.map((jump, index) => (
+                          <Fragment key={`${selectedElement.id}-slot-${index}`}>
+                            {index > 0 && <span className="text-slate-400 text-xs font-bold">+</span>}
+                            <button
+                              type="button"
+                              onClick={() => selectJumpIndex(index)}
+                              className={`font-display font-bold text-sm px-1.5 py-0.5 rounded-md ${
+                                selectedJumpIndex === index
+                                  ? 'bg-brandCyan text-slate-950'
+                                  : 'bg-slate-700 text-white'
+                              }`}
+                            >
+                              {jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}
+                            </button>
+                          </Fragment>
+                        ))}
+                        {selectedElement.jumps.length < MAX_JUMP_PARTS &&
+                          selectedElement.jumps[0]?.rotations !== 0 && (
+                            <button
+                              type="button"
+                              onClick={() => selectJumpIndex(selectedElement.jumps.length)}
+                              className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border border-dashed ${
+                                selectedJumpIndex === selectedElement.jumps.length
+                                  ? 'border-brandYellow bg-brandYellow/20 text-brandYellow'
+                                  : 'border-slate-500 text-slate-300'
+                              }`}
+                            >
+                              +追加
+                            </button>
+                          )}
+                      </div>
+                    ) : (
+                      <div className="font-display font-bold text-base text-white truncate">
+                        {selectedElement.code}
+                      </div>
                     )}
-                    {isEditingJump && (
-                      <span className="shrink-0 font-mono text-[7px] text-cyan-200">
-                        BV {formatScore(calculateElementScore(selectedElement, sovByCode, repeatReducedElementIds.has(selectedElement.id)).baseValue)}
-                      </span>
-                    )}
-                    {selectedElement.isSecondHalf && (
-                      <span className="shrink-0 rounded bg-amber-300 px-1 py-0.5 text-[7px] font-black text-amber-950">x1.1</span>
-                    )}
-                    {isEditingJump && (
+
+                    <span className="text-[11px] font-bold text-brandCyan bg-slate-900 px-2 py-0.5 rounded-md shrink-0">
+                      BV {formatScore(selectedElementScore.baseValue)}
+                    </span>
+                  </div>
+
+                  {/* 修正アクションボタン */}
+                  <div className="flex items-center gap-1 shrink-0">
+                    {selectedElement.category === 'JUMP' && (
                       <>
                         <button
-                          className="min-h-5 shrink-0 rounded bg-slate-700 px-1 text-[6px] font-bold text-white disabled:opacity-40"
-                          disabled={selectedElement.jumps.length === 0}
-                          onClick={deleteLastJump}
                           type="button"
+                          onClick={toggleSecondHalf}
+                          className={`game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg border ${
+                            selectedElement.isSecondHalf
+                              ? 'bg-brandYellow text-slate-900 border-amber-400'
+                              : 'bg-slate-700 text-slate-300 border-slate-600'
+                          }`}
+                          title="後半1.1倍ボーナス切替"
                         >
-                          1つ削除
+                          x1.1
                         </button>
                         <button
-                          className="min-h-5 shrink-0 rounded bg-slate-700 px-1 text-[6px] font-bold text-white"
-                          onClick={resetJumpElement}
                           type="button"
+                          onClick={deleteLastJump}
+                          className="game-btn text-[11px] font-extrabold px-2 py-1 rounded-lg bg-brandOrange text-white shadow-btn-orange flex items-center gap-1"
+                          title="末尾のジャンプを1つ削除"
                         >
-                          予定に戻す
+                          <i className="fa-solid fa-delete-left" />
                         </button>
                       </>
                     )}
-                    {selectedElement.category === 'SPIN' && (
-                      <button
-                        aria-pressed={selectedElement.vMark}
-                        className={`min-h-5 shrink-0 rounded px-1 text-[7px] font-black ${
-                          selectedElement.vMark ? 'bg-coral text-white' : 'bg-slate-700 text-slate-200'
-                        }`}
-                        onClick={toggleSelectedSpinV}
-                        type="button"
-                      >
-                        V {selectedElement.vMark ? 'ON' : 'OFF'}
-                      </button>
-                    )}
-                    {selectedElement.category === 'CHOREO' && selectedEntry.segment === 'FS' && (
-                      <button
-                        aria-pressed={selectedElement.code === 'ChSp1'}
-                        className={`min-h-5 shrink-0 rounded px-1 text-[7px] font-black ${
-                          selectedElement.code === 'ChSp1'
-                            ? 'bg-indigo-400 text-slate-950'
-                            : 'bg-slate-700 text-slate-200'
-                        }`}
-                        onClick={selectChoreographicSpin}
-                        type="button"
-                      >
-                        ChSp1
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={resetSelectedElement}
+                      className="game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
+                      title="予定要素に戻す"
+                    >
+                      戻す
+                    </button>
                   </div>
+                </div>
 
-                  {isEditingJump && (
-                    <>
-                      <div className="grid grid-cols-6 gap-0.5">
-                        {jumpRotations.map((rotation) => (
+                {/* パターンA：ジャンプ要素用コマンドボタン */}
+                {selectedElement.category === 'JUMP' && (
+                  <div className="space-y-1.5">
+                    <div className="grid grid-cols-6 gap-1">
+                      {jumpRotations.map((rot) => {
+                        const isActive = editorRotation === rot
+                        return (
                           <button
-                            aria-pressed={editorRotation === rotation}
-                            className={`min-h-5 rounded font-mono text-[8px] font-bold ${
-                              editorRotation === rotation
-                                ? 'bg-cyan-400 text-slate-950'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                            key={rotation}
-                            onClick={() => selectRotation(rotation)}
+                            key={rot}
                             type="button"
+                            onClick={() => selectRotation(rot)}
+                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                              rot === 0
+                                ? 'bg-rose-950 text-rose-300 border border-rose-700'
+                                : isActive
+                                  ? 'bg-brandYellow text-slate-900 shadow-btn-yellow'
+                                  : 'bg-slate-700 hover:bg-slate-600 text-white'
+                            }`}
                           >
-                            {rotation === 0 ? '0 抜' : rotation}
+                            {rot === 0 ? '0(抜)' : `${rot}回転`}
                           </button>
-                        ))}
-                      </div>
-                      <div className="mt-0.5 grid grid-cols-7 gap-0.5">
-                        {jumpTypes.map((type) => (
+                        )
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-1">
+                      {jumpTypes.map((type) => {
+                        const isActive = editorType === type
+                        return (
                           <button
-                            aria-pressed={editorType === type}
-                            className={`min-h-5 rounded font-mono text-[7px] font-bold ${
-                              editorType === type ? 'bg-violet-400 text-slate-950' : 'bg-slate-700 text-white'
-                            }`}
                             key={type}
-                            onClick={() => selectJumpType(type)}
                             type="button"
+                            onClick={() => selectJumpType(type)}
+                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                              isActive
+                                ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
+                                : 'bg-slate-700 hover:bg-slate-600 text-sky-200'
+                            }`}
                           >
                             {type}
                           </button>
-                        ))}
+                        )
+                      })}
+                      <button
+                        type="button"
+                        onClick={selectEuler}
+                        className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                          editorType === 'Eu'
+                            ? 'bg-brandMagenta text-white shadow-btn-magenta'
+                            : 'bg-slate-700 hover:bg-slate-600 text-amber-300'
+                        }`}
+                      >
+                        Eu
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* パターンB：スピン・ステップ要素用レベル変更ボタン */}
+                {selectedElement.category !== 'JUMP' && (
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-slate-400">
+                        レベル変更 (B / 1 / 2 / 3 / 4)
+                      </span>
+                      {selectedElement.category === 'SPIN' && (
                         <button
-                          aria-pressed={editorType === 'Eu'}
-                          className={`min-h-5 rounded font-mono text-[7px] font-bold ${
-                            editorType === 'Eu'
-                              ? 'bg-indigo-400 text-slate-950'
-                              : 'bg-slate-700 text-white'
+                          type="button"
+                          onClick={() => updateElement(toggleSpinVMark(selectedElement))}
+                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
+                            selectedElement.code.endsWith('V')
+                              ? 'bg-brandOrange text-white'
+                              : 'bg-slate-700 text-slate-300'
                           }`}
-                          onClick={selectEuler}
-                          type="button"
                         >
-                          Eu
+                          Vマーク切替
                         </button>
-                      </div>
-                    </>
-                  )}
-                  {editorError && <p className="mb-0 mt-1 text-[9px] font-bold text-rose-300" role="alert">{editorError}</p>}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </header>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {spinStepLevels.map((lvl) => {
+                        const currentLevelMatch = selectedElement.code.match(/([B1-4])V?$/)?.[1]
+                        const isActive = currentLevelMatch === lvl
+                        return (
+                          <button
+                            key={lvl}
+                            type="button"
+                            onClick={() => changeElementLevel(lvl)}
+                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                              isActive
+                                ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
+                                : 'bg-slate-700 hover:bg-slate-600 text-white'
+                            }`}
+                          >
+                            Lv.{lvl}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
 
-      <main className="px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-4">
-        {view === 'judge' && selectedEntry && score && (
-          <div className="grid min-w-0 items-start gap-4">
-            <section>
-              <div className="mb-3 flex items-end justify-between gap-3">
-                <div>
-                  <p className="mb-1 font-mono text-[9px] tracking-[0.18em] text-violet">YOUR ELEMENTS</p>
-                  <h1 className="mb-0 text-lg font-black sm:text-xl">{selectedEntry.skater_name} の予定要素</h1>
-                  <p className="mb-0 mt-1 text-[9px] text-muted">
-                    {selectedEntry.category} · {selectedEntry.segment} · {formatScheduleDate(selectedEntry)}
+                {editorError && (
+                  <p className="text-[10px] font-bold text-rose-300 bg-rose-950/80 px-2 py-1 rounded-lg">
+                    {editorError}
                   </p>
-                </div>
-                <span className="rounded-full bg-violet-100 px-2.5 py-1 text-[9px] font-bold text-violet">
-                  {elements.length} ELEMENTS
-                </span>
+                )}
               </div>
+            )}
+          </header>
 
-              <div className="space-y-2.5">
+          {/* タブコンテンツ1: TES（エレメンツリスト＆GOE操作） */}
+          {judgeTab === 'TES' && (
+            <div className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-2.5">
+              <div className="space-y-2.5 pb-4">
                 {elements.map((element) => {
-                  const elementScore = calculateElementScore(
-                    element,
-                    sovByCode,
-                    repeatReducedElementIds.has(element.id),
-                  )
-                  const isSelected = element.id === selectedElementId
+                  const isSelected = element.id === selectedElement?.id
+                  const isRepeatReduced = repeatReducedElementIds.has(element.id)
+                  const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
+                  const isModified = element.code !== element.plannedCode
+
                   return (
-                    <article
-                      aria-current={isSelected ? 'true' : undefined}
-                      className={`rounded-2xl border-2 bg-white p-3 shadow-sm transition ${
-                        isSelected ? 'border-violet ring-2 ring-violet/15' : 'border-transparent'
-                      }`}
+                    <div
                       key={element.id}
+                      onClick={() => selectElement(element)}
+                      className={`cursor-pointer rounded-3xl p-3.5 transition border-2 ${
+                        isSelected
+                          ? 'bg-white border-brandCyan shadow-game-lg ring-2 ring-brandCyan/20'
+                          : 'bg-white/95 border-sky-100 shadow-game hover:border-sky-300'
+                      }`}
                     >
-                      <div className="flex w-full items-center gap-1.5 text-left">
-                        <button
-                          className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                          onClick={() => selectElement(element)}
-                          type="button"
-                        >
-                          <span className={`grid size-7 shrink-0 place-items-center rounded-lg font-mono text-[10px] font-bold ${
-                            isSelected ? 'bg-violet text-white' : 'bg-slate-100 text-slate-600'
-                          }`}>
+                      {/* 上段：要素番号・コード・バッジ・得点 */}
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-xl font-display font-bold text-xs flex items-center justify-center shrink-0 ${
+                              isSelected
+                                ? 'bg-brandCyan text-white'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
                             {element.order}
                           </span>
-                          <span className="min-w-0">
-                            <strong className="block truncate font-mono text-sm">{element.code}</strong>
-                            {isSelected && <span className="block text-[8px] font-black text-violet">編集中</span>}
-                            {!isSelected && element.isFall && <span className="block text-[8px] font-black text-coral">Fall ON</span>}
-                          </span>
-                        </button>
-                        <button
-                          aria-pressed={element.isNv}
-                          className={`min-h-8 shrink-0 rounded-md px-2 text-[8px] font-black ${
-                            element.isNv ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'
-                          }`}
-                          onClick={() => toggleNv(element.id)}
-                          type="button"
-                        >
-                          NV
-                        </button>
-                        <button
-                          aria-pressed={element.isFall}
-                          className={`min-h-8 shrink-0 rounded-md px-2 text-[8px] font-black ${
-                            element.isFall ? 'bg-coral text-white' : 'bg-slate-100 text-slate-600'
-                          }`}
-                          onClick={() => toggleFall(element.id)}
-                          type="button"
-                          >
-                          Fall
-                        </button>
-                        {element.isSecondHalf && (
-                          <span className="shrink-0 rounded-md bg-amber-100 px-1 py-1 text-[7px] font-black text-amber-800">x1.1</span>
-                        )}
-                        <span className="shrink-0 text-right">
-                          <strong className="block font-mono text-sm">
-                            {element.isNv ? 'NV 0.00' : formatScore(elementScore.score)}
-                          </strong>
-                          <span className="block font-mono text-[7px] text-muted">
-                            BV {element.isNv ? '0.00' : formatScore(elementScore.baseValue)}
-                          </span>
-                        </span>
-                      </div>
-                      <div className="mt-2 grid grid-cols-11 gap-1">
-                        {goeGrades.map((grade) => (
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-display font-bold text-base text-slate-900">
+                                {element.code}
+                              </span>
+                              {element.isSecondHalf && (
+                                <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
+                                  x1.1
+                                </span>
+                              )}
+                              {isRepeatReduced && (
+                                <span className="text-[10px] font-extrabold bg-rose-100 text-brandMagenta px-1.5 py-0.5 rounded-md">
+                                  REP (×0.7)
+                                </span>
+                              )}
+                              {isModified && (
+                                <span className="text-[10px] font-bold text-slate-400 line-through">
+                                  予定: {element.plannedCode}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
-                            aria-label={`GOE ${formatGoe(grade)}`}
-                            aria-pressed={element.goeGrade === grade}
-                            className={`min-h-8 rounded-md font-mono text-[8px] font-black transition active:scale-95 ${
-                              element.goeGrade === grade
-                                ? grade > 0 ? 'bg-emerald-500 text-white shadow-md'
-                                  : grade < 0 ? 'bg-coral text-white shadow-md'
-                                    : 'bg-violet text-white shadow-md'
-                                : grade > 0 ? 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                                  : grade < 0 ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                            }`}
-                            key={grade}
-                            onClick={() => updateGoe(element.id, grade)}
                             type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              toggleFall(element.id)
+                            }}
+                            className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border transition ${
+                              element.isFall
+                                ? 'bg-brandMagenta text-white border-rose-700'
+                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-brandMagenta'
+                            }`}
                           >
-                            {formatGoe(grade)}
+                            Fall
                           </button>
-                        ))}
+
+                          <div className="text-right min-w-[64px]">
+                            <div className="font-display font-bold text-base text-slate-900 leading-none">
+                              {formatScore(elScore.score)}
+                            </div>
+                            <div className="text-[10px] font-bold text-slate-400 mt-0.5">
+                              BV {formatScore(elScore.baseValue)} (
+                              {elScore.goeValue >= 0
+                                ? `+${formatScore(elScore.goeValue)}`
+                                : formatScore(elScore.goeValue)}
+                              )
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                    </article>
+
+                      {/* 下段：GOE -5 〜 +5 ボタン */}
+                      <div
+                        className="grid grid-cols-11 gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {goeGrades.map((grade) => {
+                          const active = element.goeGrade === grade
+                          return (
+                            <button
+                              key={grade}
+                              type="button"
+                              onClick={() => updateGoe(element.id, grade)}
+                              className={`game-btn py-1.5 rounded-lg font-display font-bold text-[11px] transition ${getGoeButtonClass(
+                                grade,
+                                active,
+                              )}`}
+                            >
+                              {formatGoe(grade)}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   )
                 })}
               </div>
-            </section>
+            </div>
+          )}
 
-            <aside className="min-w-0 space-y-4">
-              <section id="pcs-section" className="scroll-mt-4 rounded-3xl border border-violet-100 bg-white p-4 shadow-sm sm:p-5">
-                <div className="mb-4 flex items-start justify-between gap-2">
-                  <div>
-                    <p className="mb-1 font-mono text-[9px] tracking-[0.18em] text-violet">PROGRAM COMPONENTS</p>
-                    <h2 className="mb-0 text-sm font-black">演技構成点 <span className="font-mono text-[10px] text-muted">×{selectedEntry.pcs_factor}</span></h2>
-                  </div>
-                  <span className="rounded-full bg-violet-50 px-2 py-1 font-mono text-[8px] font-bold text-violet">
-                    {selectedEntry.division === 'JUNIOR' ? 'Jr 初期 7.50' : 'Senior 初期 8.50'}
+          {/* タブコンテンツ2: PCS ＆ 減点 */}
+          {judgeTab === 'PCS' && (
+            <div className="flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4">
+              <div className="bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 space-y-5">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-brandYellow text-slate-900 flex items-center justify-center text-xs font-black">
+                      PCS
+                    </span>
+                    演技構成点 (0.25刻み)
+                  </h3>
+                  <span className="text-xs font-extrabold text-brandCyan bg-sky-50 px-2.5 py-1 rounded-lg">
+                    係数: ×{selectedEntry.pcs_factor}
                   </span>
                 </div>
-                <div className="space-y-4">
-                  {pcsOptions.map((option) => (
-                    <div className="rounded-xl bg-slate-50 p-3" key={option.key}>
-                      <div className="mb-2 flex items-center justify-between">
-                        <label className="text-[10px] font-extrabold text-slate-700" htmlFor={`pcs-${option.key}`}>
-                          {option.label}
-                        </label>
-                        <output className="font-mono text-sm font-black text-violet">
-                          {pcs[option.key].toFixed(2)}
-                        </output>
+
+                {pcsOptions.map((item, idx) => (
+                  <div
+                    key={item.key}
+                    className={`space-y-2 ${idx > 0 ? 'pt-2 border-t border-slate-100' : ''}`}
+                  >
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <span className="font-extrabold text-sm text-slate-800">
+                          {item.code} {item.label}
+                        </span>
+                        <span className="text-[11px] text-slate-400 block">{item.subLabel}</span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
-                          aria-label={`${option.label}を0.25下げる`}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg bg-white font-black text-slate-600 shadow-sm"
-                          onClick={() => updatePcs(option.key, Math.max(0.25, pcs[option.key] - 0.25))}
                           type="button"
+                          onClick={() => adjustPcs(item.key, -0.25)}
+                          className="game-btn w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700"
                         >
-                          −
+                          -
                         </button>
-                        <input
-                          className="w-full accent-violet"
-                          id={`pcs-${option.key}`}
-                          max="10"
-                          min="0.25"
-                          onChange={(event) => updatePcs(option.key, Number(event.target.value))}
-                          step="0.25"
-                          type="range"
-                          value={pcs[option.key]}
-                        />
+                        <span
+                          className={`font-display text-xl font-bold w-14 text-center ${item.accentText}`}
+                        >
+                          {pcs[item.key].toFixed(2)}
+                        </span>
                         <button
-                          aria-label={`${option.label}を0.25上げる`}
-                          className="grid size-8 shrink-0 place-items-center rounded-lg bg-violet font-black text-white shadow-sm"
-                          onClick={() => updatePcs(option.key, Math.min(10, pcs[option.key] + 0.25))}
                           type="button"
+                          onClick={() => adjustPcs(item.key, 0.25)}
+                          className={`game-btn w-8 h-8 rounded-xl font-black ${item.plusBg}`}
                         >
                           +
                         </button>
                       </div>
                     </div>
+                    <input
+                      type="range"
+                      min={0.25}
+                      max={10}
+                      step={0.25}
+                      value={pcs[item.key]}
+                      onChange={(e) =>
+                        setPcs((prev) => ({ ...prev, [item.key]: parseFloat(e.target.value) }))
+                      }
+                      className="game-slider w-full"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* 減点（Deductions）カード */}
+              <div className="bg-white rounded-3xl p-4 shadow-game border-2 border-rose-100 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-lg bg-brandMagenta text-white flex items-center justify-center text-xs font-black">
+                      DED
+                    </span>
+                    減点（要素転倒 {fallCount}回 ＋ 追加減点）
+                  </h3>
+                  <span className="font-display text-lg font-bold text-brandMagenta">
+                    -{formatScore(deductions)}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-2">
+                  {[0, 1, 2, 3].map((extra) => (
+                    <button
+                      key={extra}
+                      type="button"
+                      onClick={() => setDeductionExtra(extra)}
+                      className={`game-btn py-2.5 rounded-xl font-extrabold text-xs ${
+                        deductionExtra === extra
+                          ? 'bg-slate-800 text-white shadow-sm'
+                          : 'bg-rose-50 text-brandMagenta border border-rose-200'
+                      }`}
+                    >
+                      {extra === 0 ? '追加なし' : `追加 -${extra}.0`}
+                    </button>
                   ))}
                 </div>
-              </section>
+              </div>
+            </div>
+          )}
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="mb-3">
-                  <p className="mb-1 font-mono text-[9px] tracking-[0.18em] text-coral">ADDITIONAL DEDUCTIONS</p>
-                  <h2 className="mb-0 text-sm font-black">追加の減点</h2>
-                  <p className="mb-0 mt-1 text-[8px] text-muted">タイムバイオレーション、衣装・小道具違反など</p>
-                </div>
-                <div className="flex items-center justify-center gap-4">
-                  <button
-                    aria-label="追加の減点を1.00減らす"
-                    className="min-h-11 w-12 rounded-xl bg-slate-100 text-lg font-black text-slate-700"
-                    onClick={() => setDeductionExtra((value) => Math.max(0, value - 1))}
-                    type="button"
-                  >
-                    +
-                  </button>
-                  <output className="min-w-20 text-center font-mono text-xl font-black text-coral">
-                    -{deductionExtra.toFixed(2)}
-                  </output>
-                  <button
-                    aria-label="追加の減点を1.00増やす"
-                    className="min-h-11 w-12 rounded-xl bg-coral text-lg font-black text-white"
-                    onClick={() => setDeductionExtra((value) => Math.min(10, value + 1))}
-                    type="button"
-                  >
-                    −
-                  </button>
-                </div>
-                <p className="mb-0 mt-2 text-center font-mono text-[9px] font-bold text-muted">
-                  転倒 {fallCount}回（-{fallCount.toFixed(2)}）＋追加 -{deductionExtra.toFixed(2)}
-                </p>
-              </section>
-
-              <section className="rounded-3xl bg-gradient-to-br from-violet-700 to-indigo-900 p-4 text-white shadow-lg sm:p-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="mb-0 text-sm font-black">マイ・スコア</h2>
-                  <span className="font-mono text-[8px] tracking-wider text-violet-200">LIVE SCORE</span>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <ScoreBreakdown label="TES" value={formatScore(score.tes)} />
-                  <ScoreBreakdown label="PCS" value={formatScore(score.pcs)} />
-                  <ScoreBreakdown label="減点" value={score.deductions ? `-${formatScore(score.deductions)}` : '0.00'} />
-                  <ScoreBreakdown label="TOTAL" value={formatScore(score.total)} emphasis />
-                </div>
-              </section>
-            </aside>
+          {/* 下部固定アクションバー */}
+          <div className="bg-white border-t border-sky-100 px-3.5 py-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setScreen('result')}
+              className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide"
+            >
+              <i className="fa-solid fa-paper-plane" />
+              採点を確定して結果・統計を見る！
+            </button>
           </div>
-        )}
-
-        {view === 'stats' && selectedEntry && (
-          <StatsPage
-            entry={selectedEntry}
-            error={statsError}
-            loading={statsLoading}
-            stats={stats}
-          />
-        )}
-
-        <footer className="mt-7 flex flex-col gap-1 border-t border-slate-200 pt-4 text-[9px] text-muted sm:flex-row sm:justify-between">
-          <span>{competitionData.entries.length} ENTRIES · {sovByCode.size} SOV ITEMS</span>
-          <span>ISUおよび大会公式とは無関係の非公式ファン向けモックです。</span>
-        </footer>
-      </main>
-      <div className="fixed bottom-0 left-1/2 z-40 w-full max-w-[402px] -translate-x-1/2 border-t border-violet-200 bg-ice/95 px-3 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur">
-        <button
-          className="min-h-12 w-full rounded-xl bg-gradient-to-r from-violet to-indigo-700 px-3 text-sm font-black text-white shadow-xl"
-          onClick={() => {
-            setView('stats')
-            window.scrollTo({ top: 0, behavior: 'smooth' })
-          }}
-          type="button"
-        >
-          採点を確定して結果・統計を見る！
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function ScoreMetric({ label, value, highlight = false }: { label: string; value: string; highlight?: boolean }) {
-  return (
-    <div className="min-w-0 px-1">
-      <span className="block truncate font-mono text-[8px] tracking-wider text-slate-400">{label}</span>
-      <strong className={`block truncate font-mono text-[10px] font-bold sm:text-sm ${highlight ? 'text-amber-300' : 'text-white'}`}>
-        {value}
-      </strong>
-    </div>
-  )
-}
-
-function ScoreBreakdown({ label, value, emphasis = false }: { label: string; value: string; emphasis?: boolean }) {
-  return (
-    <div>
-      <span className="block text-[8px] font-bold tracking-wider text-violet-200">{label}</span>
-      <strong className={`mt-1 block font-mono ${emphasis ? 'text-xl text-amber-200' : 'text-sm'}`}>{value}</strong>
-    </div>
-  )
-}
-
-function StatsPage({
-  entry,
-  stats,
-  loading,
-  error,
-}: {
-  entry: CompetitionEntry
-  stats: ReturnType<typeof useAggregatedStats>['stats']
-  loading: boolean
-  error: Error | null
-}) {
-  return (
-    <section>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="mb-1 font-mono text-[9px] tracking-[0.18em] text-violet">03 / AGGREGATED STATS</p>
-          <h1 className="mb-1 text-xl font-black sm:text-2xl">みんなの採点統計</h1>
-          <p className="mb-0 text-[10px] text-muted">{entry.skater_name} · {entry.category} {entry.segment}</p>
         </div>
-        <span className="rounded-full bg-amber-100 px-3 py-1.5 font-mono text-[9px] font-bold text-amber-900">
-          MOCK DATA
-        </span>
-      </div>
+      )}
 
-      <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[10px] font-bold leading-relaxed text-amber-900">
-        集計データは約5分ごとに更新されます。現在は表示確認用のモックデータです。Firestore / BigQueryには接続していません。
-      </div>
+      {/* =====================================================================
+          SCREEN 3: リザルト＆みんなとの統計比較画面
+      ====================================================================== */}
+      {screen === 'result' && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
+            <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
+              JUDGING COMPLETE!
+            </span>
+            <h2 className="font-extrabold text-base">
+              {getCountryFlag(selectedEntry.country)} {selectedEntry.skater_name} (
+              {selectedEntry.segment})
+            </h2>
+          </header>
 
-      {loading && <p className="rounded-2xl bg-white p-5 text-center text-xs text-muted">集計データを読み込んでいます…</p>}
-      {error && <p className="rounded-2xl bg-rose-50 p-5 text-xs font-bold text-rose-700" role="alert">{error.message}</p>}
-      {!loading && !error && stats && (
-        <>
-          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="サンプル投票数" value={stats.sampleCount.toLocaleString('ja-JP')} suffix="件" color="violet" />
-            <StatCard label="平均 TOTAL" value={formatScore(stats.averageTotal)} suffix="pts" color="indigo" />
-            <StatCard label="平均 GOE" value={formatGoe(stats.averageGoe)} suffix="grade" color="emerald" />
-            <StatCard label="最終集計" value={new Intl.DateTimeFormat('ja-JP', { hour: '2-digit', minute: '2-digit' }).format(new Date(stats.updatedAt))} suffix="JST" color="amber" />
-          </div>
-
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <section className="rounded-3xl border border-violet-100 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4">
-                <p className="mb-1 font-mono text-[9px] tracking-[0.16em] text-violet">RANK DISTRIBUTION</p>
-                <h2 className="mb-0 text-sm font-black">順位分布（モック）</h2>
-              </div>
-              <div className="mb-4 grid grid-cols-2 gap-2">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <span className="block text-[8px] font-bold text-muted">平均TES</span>
-                  <strong className="mt-1 block font-mono text-sm text-violet">{formatScore(stats.averageTes)}</strong>
+          <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-3.5">
+            {/* スコアカード */}
+            <div className="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200">
+              <div className="text-center pb-3 border-b border-dashed border-slate-200">
+                <div className="text-[11px] font-extrabold text-slate-400">YOUR TOTAL SCORE</div>
+                <div className="font-display text-4xl font-bold text-slate-900 my-0.5">
+                  {formatScore(score.total)}
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <span className="block text-[8px] font-bold text-muted">平均PCS</span>
-                  <strong className="mt-1 block font-mono text-sm text-violet">{formatScore(stats.averagePcs)}</strong>
+                <div className="flex justify-center gap-2 text-xs font-bold mt-2">
+                  <span className="bg-sky-50 text-brandCyan px-2.5 py-1 rounded-lg">
+                    TES: <strong>{formatScore(score.tes)}</strong>
+                  </span>
+                  <span className="bg-amber-50 text-amber-600 px-2.5 py-1 rounded-lg">
+                    PCS: <strong>{formatScore(score.pcs)}</strong>
+                  </span>
+                  <span className="bg-rose-50 text-brandMagenta px-2.5 py-1 rounded-lg">
+                    DED: <strong>-{formatScore(score.deductions)}</strong>
+                  </span>
                 </div>
               </div>
-              <div className="space-y-3">
-                {stats.rankDistribution.map((bucket) => {
-                  const percentage = stats.sampleCount ? bucket.count / stats.sampleCount * 100 : 0
+
+              {/* みんなの統計比較 */}
+              <div className="pt-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                    <i className="fa-solid fa-chart-simple text-brandCyan" /> みんなの平均との比較
+                  </span>
+                  <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                    {statsLoading
+                      ? '集計読込中...'
+                      : `有効投票: ${stats?.sampleCount ?? 0}人`}
+                  </span>
+                </div>
+
+                {stats && !statsError ? (
+                  <div className="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
+                    <div>
+                      <div className="text-[10px] font-bold text-slate-400">全ユーザー平均 TOTAL</div>
+                      <div className="font-display text-xl font-bold text-slate-700">
+                        {formatScore(stats.averageTotal)}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] font-bold text-slate-400">あなたとの差</div>
+                      {(() => {
+                        const diff = +(score.total - stats.averageTotal).toFixed(2)
+                        const isHigher = diff >= 0
+                        return (
+                          <div
+                            className={`inline-block font-display text-xs font-bold px-2.5 py-1 rounded-xl ${
+                              isHigher
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-rose-100 text-brandMagenta'
+                            }`}
+                          >
+                            {isHigher ? `+${formatScore(diff)} (甘口ジャッジ!)` : `${formatScore(diff)} (辛口ジャッジ!)`}
+                          </div>
+                        )
+                      })()}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-slate-50 rounded-2xl p-3 text-center text-xs font-bold text-slate-400">
+                    ※ まだ集計データが登録されていません（ローカル採点モード）
+                  </div>
+                )}
+              </div>
+            </div>{/* 要素ごとの判定一覧 */}
+            <div className="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5">
+              <h3 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
+                <i className="fa-solid fa-ranking-star text-brandOrange" />
+                あなたの採点プロトコル一覧
+              </h3>
+              <div className="space-y-2">
+                {elements.map((el) => {
+                  const elScore = calculateElementScore(
+                    el,
+                    sovByCode,
+                    repeatReducedElementIds.has(el.id),
+                  )
                   return (
-                    <div key={bucket.label}>
-                      <div className="mb-1 flex justify-between text-[9px] font-bold">
-                        <span>{bucket.label}</span>
-                        <span className="font-mono text-muted">{bucket.count.toLocaleString('ja-JP')} · {percentage.toFixed(1)}%</span>
+                    <div
+                      key={el.id}
+                      className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-2xl text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-display font-bold text-slate-400">#{el.order}</span>
+                        <span className="font-display font-bold text-slate-800">{el.code}</span>
+                        <span
+                          className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                            el.goeGrade > 0
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : el.goeGrade < 0
+                                ? 'bg-rose-100 text-brandMagenta'
+                                : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          GOE {formatGoe(el.goeGrade)}
+                        </span>
                       </div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-gradient-to-r from-violet to-indigo-400" style={{ width: `${percentage}%` }} />
-                      </div>
+                      <span className="font-display font-bold text-slate-900">
+                        {formatScore(elScore.score)}
+                      </span>
                     </div>
                   )
                 })}
               </div>
-            </section>
+            </div>
 
-            <section className="rounded-3xl border border-violet-100 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4">
-                <p className="mb-1 font-mono text-[9px] tracking-[0.16em] text-violet">ELEMENT GOE</p>
-                <h2 className="mb-0 text-sm font-black">要素別・平均GOE</h2>
-              </div>
-              <div className="space-y-3">
-                {stats.elementStats.map((element) => (
-                  <div className="rounded-2xl bg-slate-50 p-3" key={element.order}>
-                    <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="truncate font-mono text-[10px] font-bold">
-                        <span className="mr-1.5 text-violet">#{element.order}</span>{element.plannedCode}
-                      </span>
-                      <strong className={`font-mono text-xs ${element.averageGoe >= 0 ? 'text-emerald-700' : 'text-coral'}`}>
-                        {formatGoe(element.averageGoe)}
-                      </strong>
-                    </div>
-                    <GoeHistogram values={element.goeHistogram} />
-                  </div>
-                ))}
-              </div>
-            </section>
+            {/* アクションボタン */}
+            <div className="space-y-2 pb-4">
+              <button
+                type="button"
+                onClick={handleShareScore}
+                className="game-btn w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs shadow-game flex items-center justify-center gap-2"
+              >
+                <i className="fa-brands fa-x-twitter" /> 採点カードをコピーしてシェア
+              </button>
+              <button
+                type="button"
+                onClick={() => setScreen('judge')}
+                className="game-btn w-full py-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center gap-2"
+              >
+                <i className="fa-solid fa-pen" /> この選手の採点画面に戻る
+              </button>
+              <button
+                type="button"
+                onClick={() => setScreen('lobby')}
+                className="game-btn w-full py-3 rounded-2xl bg-brandCyan text-white font-extrabold text-xs shadow-btn-cyan flex items-center justify-center gap-2"
+              >
+                <i className="fa-solid fa-list-ol" /> 次の選手を採点する
+              </button>
+            </div>
           </div>
-          <p className="mb-0 mt-4 text-right text-[8px] text-muted">
-            モック集計 · 更新時刻 {new Date(stats.updatedAt).toLocaleString('ja-JP')}
-          </p>
-        </>
-      )}
-    </section>
-  )
-}
-
-function StatCard({
-  label,
-  value,
-  suffix,
-  color,
-}: {
-  label: string
-  value: string
-  suffix: string
-  color: 'violet' | 'indigo' | 'emerald' | 'amber'
-}) {
-  const colors = {
-    violet: 'bg-violet-50 text-violet-800',
-    indigo: 'bg-indigo-50 text-indigo-800',
-    emerald: 'bg-emerald-50 text-emerald-800',
-    amber: 'bg-amber-50 text-amber-900',
-  }
-  return (
-    <div className={`rounded-2xl p-3 sm:p-4 ${colors[color]}`}>
-      <span className="block text-[8px] font-bold opacity-70">{label}</span>
-      <strong className="mt-1 block truncate font-mono text-lg font-black sm:text-xl">{value}</strong>
-      <span className="text-[8px] font-bold opacity-70">{suffix}</span>
-    </div>
-  )
-}
-
-function GoeHistogram({ values }: { values: number[] }) {
-  const max = Math.max(1, ...values)
-  return (
-    <div className="grid grid-cols-11 items-end gap-1" aria-label="GOE分布 -5から+5">
-      {values.map((value, index) => (
-        <div className="flex flex-col items-center gap-1" key={`${index}-${value}`}>
-          <div
-            className={`w-full rounded-t-sm ${index < 5 ? 'bg-coral/75' : index > 5 ? 'bg-emerald-500/75' : 'bg-violet/70'}`}
-            style={{ height: `${Math.max(3, value / max * 34)}px` }}
-            title={`GOE ${index - 5}: ${value}`}
-          />
-          <span className="font-mono text-[7px] text-muted">{index - 5}</span>
         </div>
-      ))}
+      )}
+
+      {/* トースト通知 */}
+      {toastMessage && (
+        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap border border-slate-700">
+          {toastMessage}
+        </div>
+      )}
     </div>
   )
 }

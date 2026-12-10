@@ -1,52 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ice: #f6f7fb;
-  --color-ink: #241e36;
-  --color-muted: #817c91;
-  --color-violet: #7049e8;
-  --color-coral: #ff746b;
-  --font-sans: "DM Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
-}
+  --color-brandCyan: #03AED2;
+  --color-brandYellow: #F8DE22;
+  --color-brandOrange: #F45B26;
+  --color-brandMagenta: #D12052;
+  --color-iceBg: #F0F9FF;
+  --color-inkDark: #1E293B;
 
-:root {
-  font-family: var(--font-sans);
-  color: var(--color-ink);
-  background: var(--color-ice);
-  min-width: 320px;
-  min-height: 100%;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
+  --font-display: "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  --font-body: "M PLUS Rounded 1c", sans-serif;
 
-html {
-  min-height: 100%;
-  background: var(--color-ice);
+  --shadow-game: 0 4px 0 0 rgba(30, 41, 59, 0.14);
+  --shadow-game-lg: 0 6px 0 0 rgba(30, 41, 59, 0.2);
+  --shadow-btn-cyan: 0 3px 0 0 #0284A8;
+  --shadow-btn-orange: 0 3px 0 0 #C2410C;
+  --shadow-btn-magenta: 0 3px 0 0 #9F1239;
+  --shadow-btn-yellow: 0 3px 0 0 #CA8A04;
+  --shadow-btn-slate: 0 3px 0 0 #0F172A;
 }
 
 body {
-  min-width: 320px;
-  min-height: 100dvh;
-  margin: 0;
+  font-family: "M PLUS Rounded 1c", sans-serif;
+  background: linear-gradient(135deg, #E0F2FE 0%, #BAE6FD 50%, #E0E7FF 100%);
+  color: #1E293B;
+  -webkit-tap-highlight-color: transparent;
 }
 
-button,
-input {
-  font: inherit;
+.game-btn {
+  transition: transform 0.06s ease, box-shadow 0.06s ease;
+}
+.game-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 0 rgba(30, 41, 59, 0.2) !important;
 }
 
-button {
-  touch-action: manipulation;
+.phone-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(3, 174, 210, 0.35);
+  border-radius: 9999px;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 3px solid #a48df5;
-  outline-offset: 2px;
+@keyframes scorePop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.12); color: #F8DE22; }
+  100% { transform: scale(1); }
+}
+.animate-score-pop {
+  animation: scorePop 0.25s ease-out;
 }
 
-input[type="range"] {
-  accent-color: #7049e8;
+input[type="range"].game-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 12px;
+  border-radius: 9999px;
+  background: #E2E8F0;
+  outline: none;
+}
+input[type="range"].game-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #03AED2;
+  border: 4px solid #FFFFFF;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
 }
