@@ -195,3 +195,54 @@ ISUの Scale of Values（SOV）を格納する。アプリ起動時に全件取�
 3. **要素コードの自動生成ロジック**：
    * 有効なジャンプを `+` で連結する（例：`[ {3, "F"}, {Eu}, {3, "S"}, {2, "A"} ]` → `"3F+Eu+3S+2A"`）。
    * 後半ボーナス（`x`）フラグが `true` の場合は、表示および計算時に基礎点を `1.1倍` する。
+
+---
+
+## 5. Firebase Sparkプラン案（0円構成・未実装）
+
+> この章はFirebase Sparkプランでの公開・採点データ収集に向けた構成案です。既存のBigQuery・定期集計案とは別案であり、現在のアプリにはバックエンド、Firestore保存、匿名認証は実装されていません。
+
+### フィギュアスケート採点体験Webアプリ デプロイ・データ収集構成書（Firebase Sparkプラン / 0円構成）
+
+#### 1. 構成概要（サーバーレス・完全無料構成）
+クレジットカード登録不要の **Firebase Spark プラン（完全無料枠）** のみを使用し、Webアプリの公開と全ユーザーの採点データ収集・リアルタイム平均点表示を実現する。
+
+| 役割 | 使用サービス | 用途・無料枠の目安 |
+| :--- | :--- | :--- |
+| **フロントエンド配信** | Firebase Hosting | Vite ビルド成果物（`dist/`）の公開（保存 10GB / 転送 10GB・月） |
+| **データ保存・統計配信** | Cloud Firestore | 採点ログの保存とリアルタイム統計の配信（読取 5万回/日・書込 2万回/日） |
+| **スパム対策・認証** | Firebase Authentication | 会員登録なしの自動匿名認証（`signInAnonymously` / 月5万MAUまで無料） |
+
+---
+
+#### 2. データ設計・リアルタイム集計の仕組み（バッチ処理不要）
+Cloud Functions や BigQuery などの定期集計バッチを使わず、ユーザーが「採点を確定」した瞬間に Firestore の `writeBatch` で **2コレクションへ同時書き込み** を行う。
+
+##### 2.1 `scores/{scoreId}`（1件ごとの採点明細ログ）
+後から詳細な統計分析や CSV エクスポートを行うための生ログ。追記のみ許可し、クライアントからの読み取り・編集・削除は禁止する。
+
+```json
+{
+  "entryId": "men_fs_01",
+  "category": "MEN",
+  "segment": "FS",
+  "total": 205.40,
+  "tes": 112.40,
+  "pcs": 93.00,
+  "deductions": 0.00,
+  "elements": [
+    {
+      "order": 1,
+      "code": "4F",
+      "plannedCode": "4F",
+      "goeGrade": 3,
+      "isSecondHalf": false,
+      "isNv": false,
+      "isFall": false,
+      "score": 14.30
+    }
+  ],
+  "uid": "anonymous_user_uid",
+  "createdAt": "SERVER_TIMESTAMP"
+}
+```
