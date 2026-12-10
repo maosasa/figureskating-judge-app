@@ -39,6 +39,15 @@ body {
   min-height: 100dvh;
 }
 
+@media (max-width: 767px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100dvh;
+  }
+}
+
 .game-btn {
   transition: transform 0.06s ease, box-shadow 0.06s ease;
 }

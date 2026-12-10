@@ -221,7 +221,10 @@ export function App() {
 
   function scrollToTes() {
     setActiveSection('TES')
-    if (window.matchMedia('(min-width: 1024px)').matches) {
+    if (
+      window.matchMedia('(max-width: 767px)').matches ||
+      window.matchMedia('(min-width: 1024px)').matches
+    ) {
       tesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
@@ -230,7 +233,10 @@ export function App() {
 
   function scrollToPcs() {
     setActiveSection('PCS')
-    if (window.matchMedia('(min-width: 1024px)').matches) {
+    if (
+      window.matchMedia('(max-width: 767px)').matches ||
+      window.matchMedia('(min-width: 1024px)').matches
+    ) {
       pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
@@ -280,7 +286,11 @@ export function App() {
     setActiveSection('TES')
     setScreen('judge')
     requestAnimationFrame(() => {
-      scrollContainerRef.current?.scrollTo({ top: 0 })
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        window.scrollTo({ top: 0 })
+      } else {
+        scrollContainerRef.current?.scrollTo({ top: 0 })
+      }
     })
   }
 
@@ -579,14 +589,14 @@ export function App() {
   return (
     <div
       id="app-shell"
-      className="mx-auto w-full max-w-none min-h-dvh h-[100dvh] md:max-w-2xl md:px-6 lg:max-w-6xl lg:h-auto lg:min-h-dvh bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden lg:overflow-visible relative"
+      className="mx-auto w-full max-w-none min-h-dvh h-auto md:h-[100dvh] md:max-w-2xl md:px-6 lg:max-w-6xl lg:h-auto lg:min-h-dvh bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-visible md:overflow-hidden lg:overflow-visible relative"
     >
       {/* =====================================================================
           SCREEN 1: 大会・選手選択画面（ロビー）
       ====================================================================== */}
       {screen === 'lobby' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <header className="bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden">
+          <header className="bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
             <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full" />
             <div className="flex items-center justify-between">
               <div>
@@ -667,7 +677,7 @@ export function App() {
             </div>
           </div>
 
-          {/* 滑走順リスト */}<div className="flex-1 overflow-y-auto phone-scroll px-4 pb-6 space-y-3">
+          {/* 滑走順リスト */}<div className="flex-none overflow-visible px-4 pb-6 space-y-3 md:flex-1 md:overflow-y-auto md:phone-scroll">
             {visibleEntries.map((entry) => {
               const plannedPreview =
                 entry.planned_elements
@@ -706,7 +716,7 @@ export function App() {
             })}
           </div>
 
-          <footer className="bg-white/90 border-t border-sky-100 px-4 py-2 text-[10px] text-slate-500 text-center shrink-0">
+          <footer className="bg-white/90 border-t border-sky-100 px-4 py-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] text-[10px] text-slate-500 text-center shrink-0">
             ※本アプリはISU及び大会公式とは無関係の非公式ファン体験アプリです。
           </footer>
         </div>
@@ -716,9 +726,9 @@ export function App() {
           SCREEN 2: メイン採点画面（上部固定要素変更パッド ＋ 下部GOE採点リスト）
       ====================================================================== */}
       {screen === 'judge' && (
-        <div className="flex-1 flex flex-col overflow-hidden lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto] lg:content-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6">
+        <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto] lg:content-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6">
           {/* 上部固定ダークヘッダー */}
-          <header className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
+          <header className="bg-slate-900 text-white px-3 pt-[calc(0.625rem+env(safe-area-inset-top))] md:pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
             {/* 1段目：戻る・選手名・リアルタイム合計スコア */}
             <div className="flex items-center justify-between gap-1.5">
               <button
@@ -1096,7 +1106,7 @@ export function App() {
           <div
             ref={scrollContainerRef}
             onScroll={handleJudgeScroll}
-            className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4 lg:contents"
+            className="flex-none overflow-visible px-3 py-2.5 space-y-4 md:flex-1 md:overflow-y-auto md:phone-scroll lg:contents"
           >
             {/* セクション1：技術要素（TES）カード一覧 */}
             <div ref={tesSectionRef} className="space-y-2.5 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-3 lg:min-w-0 lg:min-h-0 lg:scroll-mt-4">
@@ -1223,7 +1233,7 @@ export function App() {
             </div>
 
             {/* セクション2：PCS ＆ 追加ディダクション（下部配置・スクロール移動先） */}
-            <div ref={pcsSectionRef} className="pt-2 pb-24 space-y-4 scroll-mt-2 lg:col-start-1 lg:col-span-5 lg:row-start-2 lg:min-w-0 lg:pb-2">
+            <div ref={pcsSectionRef} className="pt-2 pb-4 space-y-4 scroll-mt-2 md:pb-24 lg:col-start-1 lg:col-span-5 lg:row-start-2 lg:min-w-0 lg:pb-2">
               <div className="flex items-center gap-2 px-1">
                 <div className="h-px bg-sky-200 flex-1" />
                 <span className="text-[11px] font-extrabold text-brandCyan tracking-wider uppercase">
@@ -1355,8 +1365,8 @@ export function App() {
           SCREEN 3: リザルト＆みんなとの統計比較画面
       ====================================================================== */}
       {screen === 'result' && (
-        <div className="flex-1 flex flex-col overflow-hidden lg:overflow-visible">
-          <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
+        <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden lg:overflow-visible">
+          <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
             <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
               JUDGING COMPLETE!
             </span>
@@ -1366,7 +1376,7 @@ export function App() {
             </h2>
           </header>
 
-          <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full">
+          <div className="flex-none overflow-visible px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 md:flex-1 md:overflow-y-auto md:phone-scroll lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full">
             {/* スコアカード */}
             <div className="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200 lg:h-fit">
               <div className="text-center pb-3 border-b border-dashed border-slate-200">
@@ -1518,7 +1528,7 @@ export function App() {
 
       {/* トースト通知 */}
       {toastMessage && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap border border-slate-700">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl z-50 whitespace-nowrap border border-slate-700 md:absolute md:bottom-20">
           {toastMessage}
         </div>
       )}
