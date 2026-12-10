@@ -596,7 +596,7 @@ export function App() {
       ====================================================================== */}
       {screen === 'lobby' && (
         <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden">
-          <header className="bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
+          <header className="sticky top-0 z-30 md:static bg-gradient-to-r from-brandCyan to-sky-500 text-white px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] md:pt-5 pb-4 rounded-b-[28px] shadow-md shrink-0 relative overflow-hidden">
             <div className="absolute -right-4 -top-4 w-24 h-24 bg-white/10 rounded-full" />
             <div className="flex items-center justify-between">
               <div>
@@ -728,7 +728,7 @@ export function App() {
       {screen === 'judge' && (
         <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto] lg:content-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6">
           {/* 上部固定ダークヘッダー */}
-          <header className="bg-slate-900 text-white px-3 pt-[calc(0.625rem+env(safe-area-inset-top))] md:pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
+          <header className="sticky top-0 z-30 md:static bg-slate-900 text-white px-3 pt-[calc(0.625rem+env(safe-area-inset-top))] md:pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
             {/* 1段目：戻る・選手名・リアルタイム合計スコア */}
             <div className="flex items-center justify-between gap-1.5">
               <button
@@ -1366,7 +1366,7 @@ export function App() {
       ====================================================================== */}
       {screen === 'result' && (
         <div className="flex-1 flex flex-col overflow-visible md:overflow-hidden lg:overflow-visible">
-          <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
+          <header className="sticky top-0 z-30 md:static bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-[calc(1rem+env(safe-area-inset-top))] md:pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
             <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
               JUDGING COMPLETE!
             </span>
