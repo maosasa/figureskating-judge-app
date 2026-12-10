@@ -9,6 +9,7 @@
 - 4つの実大会カテゴリ（JUNIOR MEN、JUNIOR WOMEN、MEN、WOMEN）のSP/FS、計48演技を収録
 - 架空選手6名のFSを収録した操作体験用のOPENカテゴリ
 - ジャンプ・コンビネーション等の編集、GOE、PCS、減点の即時計算
+- StSq・スピンのレベル要件チェックとレベル直接指定
 - 採点確定時に匿名認証を行い、Firestoreへ採点記録とエントリー別集計値を保存
 - 結果画面でFirestoreの投票数と平均スコアを表示
 - Firebase設定がないローカル環境ではモック統計を表示（採点結果は保存されません）
@@ -64,6 +65,8 @@ firebase deploy --only firestore:rules --project figureskating-judge-app
 - `src/data/demo_open_entries.json`: 架空選手によるOPENカテゴリの体験データ
 - `src/data/sov_master.json`: 要素の基礎点・GOE係数マスター
 - `src/lib/scoringEngine.ts`: 要素点、TES、PCS、プログラムスコアの計算
+- `src/utils/levelCalculator.ts`: StSq・スピンのレベル要件からレベルと基礎点を算出
+- `src/components/LevelChecklistDrawer.tsx`: 要素ごとのレベル要件チェックドロワー
 - `src/lib/firebase.ts`: Firebase初期化と匿名認証
 - `src/lib/scoreRepository.ts`: 採点記録の保存とFirestore集計値の取得
 - `src/hooks/useAggregatedStats.ts`: Firestoreまたはローカルモック統計の取得
