@@ -151,6 +151,7 @@ export function App() {
   const [activeSection, setActiveSection] = useState<'TES' | 'PCS'>('TES')
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
 
   const [category, setCategory] = useState<CompetitionCategory>(initialEntry.category)
@@ -220,11 +221,19 @@ export function App() {
 
   function scrollToTes() {
     setActiveSection('TES')
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      tesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   function scrollToPcs() {
     setActiveSection('PCS')
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current
       if (!container) return
@@ -273,6 +282,30 @@ export function App() {
     requestAnimationFrame(() => {
       scrollContainerRef.current?.scrollTo({ top: 0 })
     })
+  }
+
+  function changeJudgeCategory(nextCategory: CompetitionCategory) {
+    const nextSegment = competitionData.entries.some(
+      (entry) => entry.category === nextCategory && entry.segment === segment,
+    )
+      ? segment
+      : 'FS'
+    const nextEntry = competitionData.entries
+      .filter((entry) => entry.category === nextCategory && entry.segment === nextSegment)
+      .sort((left, right) => left.starting_order - right.starting_order)[0]
+    if (!nextEntry) return
+    setCategory(nextCategory)
+    setSegment(nextSegment)
+    startJudging(nextEntry)
+  }
+
+  function changeJudgeSegment(nextSegment: Segment) {
+    const nextEntry = competitionData.entries
+      .filter((entry) => entry.category === category && entry.segment === nextSegment)
+      .sort((left, right) => left.starting_order - right.starting_order)[0]
+    if (!nextEntry) return
+    setSegment(nextSegment)
+    startJudging(nextEntry)
   }
 
   function resetCurrentScore() {
@@ -546,7 +579,7 @@ export function App() {
   return (
     <div
       id="app-shell"
-      className="w-full max-w-[440px] h-[100dvh] sm:h-[850px] bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden relative"
+      className="mx-auto w-full max-w-none min-h-dvh h-[100dvh] md:max-w-2xl md:px-6 lg:max-w-6xl lg:h-auto lg:min-h-dvh bg-iceBg sm:rounded-[36px] sm:border-[6px] sm:border-slate-800 shadow-2xl flex flex-col overflow-hidden lg:overflow-visible relative"
     >
       {/* =====================================================================
           SCREEN 1: 大会・選手選択画面（ロビー）
@@ -683,9 +716,9 @@ export function App() {
           SCREEN 2: メイン採点画面（上部固定要素変更パッド ＋ 下部GOE採点リスト）
       ====================================================================== */}
       {screen === 'judge' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-hidden lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto] lg:content-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6">
           {/* 上部固定ダークヘッダー */}
-          <header className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2">
+          <header className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
             {/* 1段目：戻る・選手名・リアルタイム合計スコア */}
             <div className="flex items-center justify-between gap-1.5">
               <button
@@ -697,30 +730,45 @@ export function App() {
               </button>
 
               <div className="min-w-0 flex-1 text-center">
-                <div className="font-extrabold text-xs truncate">
+                <div className="flex min-w-0 items-center justify-center gap-1 font-extrabold text-xs">
                   <span>{getCountryFlag(selectedEntry.country)}</span>{' '}
-                  <span>{selectedEntry.skater_name}</span>
-                  <span className="ml-1 text-[9px] bg-brandOrange text-white px-1.5 py-0.5 rounded-full">
+                  <span className="min-w-0 truncate">{selectedEntry.skater_name}</span>
+                  <span className="shrink-0 text-[8px] bg-slate-700 text-sky-100 px-1 py-0.5 rounded-full">
+                    {selectedEntry.category === 'JUNIOR_MEN'
+                      ? 'JR MEN'
+                      : selectedEntry.category === 'JUNIOR_WOMEN'
+                        ? 'JR WOMEN'
+                        : selectedEntry.category === 'OPEN'
+                          ? 'OPEN'
+                          : selectedEntry.category}
+                  </span>
+                  <span className="shrink-0 text-[9px] bg-brandOrange text-white px-1.5 py-0.5 rounded-full">
                     {selectedEntry.segment}
                   </span>
                 </div>
-                <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-slate-300 mt-0.5">
+                <div className="flex items-center justify-center gap-1 text-[9px] font-bold text-slate-300 mt-0.5 sm:gap-2 sm:text-[10px]">
                   <span>
                     TES{' '}
-                    <strong className="text-brandCyan font-display text-xs">
+                    <strong className="text-brandCyan font-display text-[11px] sm:text-xs">
                       {formatScore(score.tes)}
                     </strong>
                   </span>
-                  <span>/</span>
+                  <span className="text-slate-500">/</span>
                   <span>
                     PCS{' '}
-                    <strong className="text-brandYellow font-display text-xs">
+                    <strong className="text-brandYellow font-display text-[11px] sm:text-xs">
                       {formatScore(score.pcs)}
                     </strong>
                   </span>
-                  <span>/</span>
+                  <span className="text-slate-500">/</span>
+                  <span>
+                    DED{' '}
+                    <strong className="text-rose-300 font-display text-[11px] sm:text-xs">
+                      -{formatScore(score.deductions)}
+                    </strong>
+                  </span>
                   <span className="text-white bg-brandMagenta px-1.5 py-0.5 rounded">
-                    TOT <strong className="font-display text-xs">{formatScore(score.total)}</strong>
+                    TOT <strong className="font-display text-[11px] sm:text-xs">{formatScore(score.total)}</strong>
                   </span>
                 </div>
               </div>
@@ -733,6 +781,53 @@ export function App() {
               >
                 <i className="fa-solid fa-rotate-right" />
               </button>
+            </div>
+
+            <div className="hidden lg:grid lg:grid-cols-2 lg:gap-2">
+              <div className="col-span-2 rounded-xl bg-slate-800 px-3 py-2">
+                <div className="text-[9px] font-bold text-slate-400">大会</div>
+                <div className="text-xs font-extrabold text-white">GPファイナル 2026</div>
+              </div>
+              <label className="space-y-1 text-[9px] font-bold text-slate-400">
+                カテゴリ
+                <select
+                  value={category}
+                  onChange={(event) => changeJudgeCategory(event.target.value as CompetitionCategory)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800 px-2 py-2 text-xs font-extrabold text-white"
+                >
+                  {categoryOptions.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="space-y-1 text-[9px] font-bold text-slate-400">
+                セグメント
+                <select
+                  value={segment}
+                  onChange={(event) => changeJudgeSegment(event.target.value as Segment)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800 px-2 py-2 text-xs font-extrabold text-white"
+                >
+                  <option value="SP">SHORT (SP)</option>
+                  <option value="FS">FREE (FS)</option>
+                </select>
+              </label>
+              <label className="col-span-2 space-y-1 text-[9px] font-bold text-slate-400">
+                選手
+                <select
+                  value={selectedEntry.id}
+                  onChange={(event) => {
+                    const entry = visibleEntries.find((item) => item.id === event.target.value)
+                    if (entry) startJudging(entry)
+                  }}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-800 px-2 py-2 text-xs font-extrabold text-white"
+                >
+                  {visibleEntries.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.starting_order}. {entry.skater_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
             {/* 2段目：TES / PCS クイックスクロールナビ */}
@@ -763,7 +858,7 @@ export function App() {
 
             {/* 3段目：【常設・要素変更コマンドパッド】（TESエリア表示中のみ展開） */}
             {activeSection === 'TES' && selectedElement && selectedElementScore && (
-              <div className="bg-slate-800/95 rounded-2xl p-2.5 border-2 border-brandCyan/60 space-y-2">
+              <div className="bg-slate-800/95 rounded-2xl p-2.5 border-2 border-brandCyan/60 space-y-2 lg:mt-4 lg:p-4">
                 {/* 1行目：選択中要素のステータス表示のみ */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
@@ -836,7 +931,7 @@ export function App() {
                               key={rot}
                               type="button"
                               onClick={() => selectRotation(rot)}
-                              className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                              className={`game-btn py-2 sm:py-2.5 lg:py-2 rounded-lg font-display font-bold text-xs ${
                                 rot === 0
                                   ? 'bg-rose-950 text-rose-300 border border-rose-700'
                                   : isActive
@@ -903,7 +998,7 @@ export function App() {
                             key={type}
                             type="button"
                             onClick={() => selectJumpType(type)}
-                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                            className={`game-btn py-2 sm:py-2.5 lg:py-2 rounded-lg font-display font-bold text-xs ${
                               isActive
                                 ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
                                 : 'bg-slate-700 hover:bg-slate-600 text-sky-200'
@@ -1001,10 +1096,10 @@ export function App() {
           <div
             ref={scrollContainerRef}
             onScroll={handleJudgeScroll}
-            className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4"
+            className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4 lg:contents"
           >
             {/* セクション1：技術要素（TES）カード一覧 */}
-            <div className="space-y-2.5">
+            <div ref={tesSectionRef} className="space-y-2.5 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-3 lg:min-w-0 lg:min-h-0 lg:scroll-mt-4">
               {elements.map((element) => {
                 const isSelected = element.id === selectedElement?.id
                 const isRepeatReduced = repeatReducedElementIds.has(element.id)
@@ -1083,7 +1178,7 @@ export function App() {
                           Fall
                         </button>
 
-                        <div className="text-right min-w-[64px]">
+                        <div className="shrink-0 text-right">
                           <div className="font-display font-bold text-base text-slate-900 leading-none">
                             {formatScore(elScore.score)}
                           </div>
@@ -1100,7 +1195,7 @@ export function App() {
 
                     {/* 下段：GOE -5 〜 +5 ボタン */}
                     <div
-                      className={`grid grid-cols-11 gap-1 ${
+                      className={`grid grid-cols-11 gap-1 sm:gap-1.5 lg:gap-1 ${
                         element.isNv ? 'opacity-40 pointer-events-none' : ''
                       }`}
                       onClick={(e) => e.stopPropagation()}
@@ -1112,7 +1207,7 @@ export function App() {
                             key={grade}
                             type="button"
                             onClick={() => updateGoe(element.id, grade)}
-                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-[11px] transition ${getGoeButtonClass(
+                            className={`game-btn py-2 sm:py-2.5 lg:py-2 rounded-lg font-display font-bold text-[10px] sm:text-[11px] transition ${getGoeButtonClass(
                               grade,
                               active,
                             )}`}
@@ -1128,7 +1223,7 @@ export function App() {
             </div>
 
             {/* セクション2：PCS ＆ 追加ディダクション（下部配置・スクロール移動先） */}
-            <div ref={pcsSectionRef} className="pt-2 pb-24 space-y-4 scroll-mt-2">
+            <div ref={pcsSectionRef} className="pt-2 pb-24 space-y-4 scroll-mt-2 lg:col-start-1 lg:col-span-5 lg:row-start-2 lg:min-w-0 lg:pb-2">
               <div className="flex items-center gap-2 px-1">
                 <div className="h-px bg-sky-200 flex-1" />
                 <span className="text-[11px] font-extrabold text-brandCyan tracking-wider uppercase">
@@ -1139,7 +1234,7 @@ export function App() {
 
               {/* PCSカード（既存の JSX をそのまま配置） */}
               <div className="bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 space-y-5">
-                <div className="flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4">
+                <div className="space-y-4 px-1 py-1">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-brandYellow text-slate-900 flex items-center justify-center text-xs font-black">
@@ -1237,7 +1332,7 @@ export function App() {
           
 
           {/* 下部固定アクションバー */}
-          <div className="bg-white border-t border-sky-100 px-3.5 py-2.5 shrink-0">
+          <div className="bg-white border-t border-sky-100 px-3.5 py-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] shrink-0 lg:col-start-1 lg:col-span-5 lg:row-start-3 lg:rounded-3xl lg:border lg:shadow-game">
             {submitError && (
               <p className="mb-2 rounded-xl bg-rose-50 px-3 py-2 text-[11px] font-bold text-rose-700" role="alert">
                 {submitError}
@@ -1260,7 +1355,7 @@ export function App() {
           SCREEN 3: リザルト＆みんなとの統計比較画面
       ====================================================================== */}
       {screen === 'result' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-hidden lg:overflow-visible">
           <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
             <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
               JUDGING COMPLETE!
@@ -1271,9 +1366,9 @@ export function App() {
             </h2>
           </header>
 
-          <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 space-y-3.5">
+          <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full">
             {/* スコアカード */}
-            <div className="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200">
+            <div className="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200 lg:h-fit">
               <div className="text-center pb-3 border-b border-dashed border-slate-200">
                 <div className="text-[11px] font-extrabold text-slate-400">YOUR TOTAL SCORE</div>
                 <div className="font-display text-4xl font-bold text-slate-900 my-0.5">
@@ -1349,7 +1444,7 @@ export function App() {
                 )}
               </div>
             </div>{/* 要素ごとの判定一覧 */}
-            <div className="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5">
+            <div className="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5 lg:h-fit">
               <h3 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
                 <i className="fa-solid fa-ranking-star text-brandOrange" />
                 あなたの採点プロトコル一覧
@@ -1391,7 +1486,7 @@ export function App() {
             </div>
 
             {/* アクションボタン */}
-            <div className="space-y-2 pb-4">
+            <div className="space-y-2 pb-4 lg:col-span-2">
               <button
                 type="button"
                 onClick={handleShareScore}

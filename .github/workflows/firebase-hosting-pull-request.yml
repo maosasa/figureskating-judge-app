@@ -1,20 +1,16 @@
-name: Firebase Hosting Preview
+name: PR Check & Preview Deploy
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened]
 
 permissions:
+  checks: write
   contents: read
   pull-requests: write
 
-concurrency:
-  group: firebase-preview-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
-  build-and-preview:
+  build_and_preview:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
