@@ -3,6 +3,7 @@ export type CompetitionCategory =
   | 'JUNIOR_WOMEN'
   | 'MEN'
   | 'WOMEN'
+  | 'OPEN'
 
 export type Segment = 'SP' | 'FS'
 

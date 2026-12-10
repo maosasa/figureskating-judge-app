@@ -36,10 +36,10 @@
 | フィールド名 | 型 | 必須 | 説明・例 |
 | :--- | :--- | :---: | :--- |
 | `id` | string | ○ | ドキュメントID（例: `men_fs_01`） |
-| `category` | string | ○ | `MEN`, `WOMEN`, `PAIRS`, `ICE_DANCE` |
+| `category` | string | ○ | 実大会は `JUNIOR_MEN`, `JUNIOR_WOMEN`, `MEN`, `WOMEN`。体験専用の `OPEN` は架空データのみ |
 | `segment` | string | ○ | `SP`, `FS` |
-| `skater_name` | string | ○ | 選手名（事実情報のみ記載） |
-| `country` | string | ○ | 3文字国コード（例: `JPN`, `USA`） |
+| `skater_name` | string | ○ | 実大会は事実情報、体験用OPENは架空名 |
+| `country` | string | ○ | 3文字国コード（例: `JPN`, `USA`）。体験用OPENでは `TST` |
 | `starting_order` | number | ○ | 滑走順 |
 | `pcs_factor` | number | ○ | PCS係数（例: 男子FS `3.33`, 女子FS `2.67`） |
 | `planned_elements` | array\<map\> | ○ | 予定要素リスト（2026–2027シングル: SP 7、シニアFS 11、ジュニアFS 10要素。FSのジャンプ要素は6。シニア／ジュニアFSともChSqとChSpを含む） |
@@ -70,6 +70,8 @@
   "jumps": []
 }
 ```
+
+現在の実大会マスターは48演技を維持する。採点画面の操作体験用に、架空選手6名のFS演技を `src/data/demo_open_entries.json` に分離している。`OPEN` は実大会カテゴリではなく、公式データ・結果と混同しない。
 
 ---
 

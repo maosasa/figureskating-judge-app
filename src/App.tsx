@@ -30,6 +30,7 @@ const categoryOptions: { value: CompetitionCategory; label: string }[] = [
   { value: 'WOMEN', label: 'WOMEN' },
   { value: 'JUNIOR_MEN', label: 'JR MEN' },
   { value: 'JUNIOR_WOMEN', label: 'JR WOMEN' },
+  { value: 'OPEN', label: '体験用' },
 ]
 
 const pcsOptions: {
@@ -176,6 +177,12 @@ export function App() {
         .filter((entry) => entry.category === category && entry.segment === segment)
         .sort((left, right) => left.starting_order - right.starting_order),
     [category, segment],
+  )
+  const hasSpEntries = competitionData.entries.some(
+    (entry) => entry.category === category && entry.segment === 'SP',
+  )
+  const hasFsEntries = competitionData.entries.some(
+    (entry) => entry.category === category && entry.segment === 'FS',
   )
   const nextSkater = visibleEntries.find(
     (entry) => entry.starting_order > selectedEntry.starting_order,
@@ -568,13 +575,21 @@ export function App() {
 
           {/* カテゴリ＆セグメント選択バー */}
           <div className="px-4 pt-3 pb-2 shrink-0 space-y-2">
-            <div className="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-sky-100">
+            <div className="grid grid-cols-5 gap-1.5 bg-white p-1.5 rounded-2xl shadow-sm border border-sky-100">
               {categoryOptions.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => setCategory(opt.value)}
-                  className={`py-1.5 rounded-xl text-[11px] font-extrabold transition ${
+                  aria-label={opt.value === 'OPEN' ? 'OPEN（架空の体験用カテゴリー）' : opt.label}
+                  onClick={() => {
+                    setCategory(opt.value)
+                    if (!competitionData.entries.some(
+                      (entry) => entry.category === opt.value && entry.segment === segment,
+                    )) {
+                      setSegment('FS')
+                    }
+                  }}
+                  className={`py-1.5 rounded-xl text-[10px] font-extrabold transition ${
                     category === opt.value
                       ? 'bg-brandCyan text-white shadow-sm'
                       : 'text-slate-500 hover:bg-slate-100'
@@ -590,10 +605,11 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setSegment('SP')}
+                  disabled={!hasSpEntries}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${
                     segment === 'SP'
                       ? 'bg-brandOrange text-white shadow-sm'
-                      : 'text-slate-500 hover:bg-slate-50'
+                      : 'text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
                   }`}
                 >
                   SHORT (SP)
@@ -601,10 +617,11 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setSegment('FS')}
+                  disabled={!hasFsEntries}
                   className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold transition ${
                     segment === 'FS'
                       ? 'bg-brandOrange text-white shadow-sm'
-                      : 'text-slate-500 hover:bg-slate-50'
+                      : 'text-slate-500 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40'
                   }`}
                 >
                   FREE (FS)
@@ -643,7 +660,8 @@ export function App() {
                         </h3>
                       </div>
                       <p className="text-[11px] font-bold text-slate-400 truncate mt-0.5">
-                        {formatScheduleDate(entry)} ・ {plannedPreview}
+                        {entry.category === 'OPEN' ? '架空の体験データ' : formatScheduleDate(entry)}
+                        {' ・ '}{plannedPreview}
                       </p>
                     </div>
                   </div>

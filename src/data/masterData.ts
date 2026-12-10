@@ -1,4 +1,5 @@
 import rawCompetition from './gpf_entries_full.json'
+import rawDemoEntries from './demo_open_entries.json'
 import rawSov from './sov_master.json'
 import type {
   CompetitionCategory,
@@ -12,7 +13,7 @@ import type {
 } from '../types/competition'
 import type { SovEntry } from '../types/scoring'
 
-const categories: CompetitionCategory[] = ['JUNIOR_MEN', 'JUNIOR_WOMEN', 'MEN', 'WOMEN']
+const categories: CompetitionCategory[] = ['JUNIOR_MEN', 'JUNIOR_WOMEN', 'MEN', 'WOMEN', 'OPEN']
 const elementCategories: ElementCategory[] = ['JUMP', 'SPIN', 'STEP', 'CHOREO']
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -153,6 +154,20 @@ function parseCompetitionData(value: unknown): CompetitionData {
   }
 }
 
+function parseDemoEntries(value: unknown): CompetitionEntry[] {
+  if (!Array.isArray(value)) {
+    throw new Error('体験用エントリーデータの形式が不正です。')
+  }
+  const entries = value.map(parseEntry)
+  if (
+    entries.length !== 6 ||
+    entries.some((entry) => entry.category !== 'OPEN' || entry.segment !== 'FS')
+  ) {
+    throw new Error('体験用カテゴリにはOPENのFS演技が6件必要です。')
+  }
+  return entries
+}
+
 function parseSovEntries(value: unknown): SovEntry[] {
   if (!Array.isArray(value)) throw new Error('SOVマスターの形式が不正です。')
   const rows = value.map((item): SovEntry => {
@@ -177,7 +192,21 @@ function parseSovEntries(value: unknown): SovEntry[] {
   return rows
 }
 
-export const competitionData = parseCompetitionData(rawCompetition)
+const officialCompetitionData = parseCompetitionData(rawCompetition)
+const demoEntries = parseDemoEntries(rawDemoEntries)
+const officialEntryIds = new Set(officialCompetitionData.entries.map((entry) => entry.id))
+const demoEntryIds = new Set(demoEntries.map((entry) => entry.id))
+if (
+  demoEntryIds.size !== demoEntries.length ||
+  demoEntries.some((entry) => officialEntryIds.has(entry.id))
+) {
+  throw new Error('体験用エントリーIDが重複しています。')
+}
+
+export const competitionData: CompetitionData = {
+  ...officialCompetitionData,
+  entries: [...officialCompetitionData.entries, ...demoEntries],
+}
 export const sovEntries = parseSovEntries(rawSov)
 export const sovByCode = new Map(sovEntries.map((entry) => [entry.id, entry]))
 

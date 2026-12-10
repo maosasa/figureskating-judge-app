@@ -172,3 +172,15 @@ test('master free-skating plans follow 2026-27 structure', () => {
     )
   }
 })
+
+test('OPEN demo category has six fictional FS entries and preserves the 48 official entries', () => {
+  const officialEntries = competitionData.entries.filter((entry) => entry.category !== 'OPEN')
+  const demoEntries = competitionData.entries.filter((entry) => entry.category === 'OPEN')
+
+  assert.equal(officialEntries.length, 48)
+  assert.equal(demoEntries.length, 6)
+  assert.ok(demoEntries.every((entry) => entry.segment === 'FS'))
+  assert.ok(demoEntries.every((entry) => entry.skater_name.startsWith('デモ選手 ')))
+  assert.equal(new Set(demoEntries.map((entry) => entry.id)).size, 6)
+  assert.equal(new Set(demoEntries.map((entry) => entry.skater_name)).size, 6)
+})
