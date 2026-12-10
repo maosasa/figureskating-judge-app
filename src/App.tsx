@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { competitionData, sovByCode } from './data/masterData'
 import { useAggregatedStats } from './hooks/useAggregatedStats'
 import {
@@ -145,7 +145,10 @@ const initialJump = initialElements[0]?.jumps[initialJumpIndex]
 export function App() {
   // 画面遷移: 'lobby' (選手一覧) | 'judge' (採点) | 'result' (結果・統計)
   const [screen, setScreen] = useState<'lobby' | 'judge' | 'result'>('lobby')
-  const [judgeTab, setJudgeTab] = useState<'TES' | 'PCS'>('TES')
+  const [activeSection, setActiveSection] = useState<'TES' | 'PCS'>('TES')
+
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const pcsSectionRef = useRef<HTMLDivElement | null>(null)
 
   const [category, setCategory] = useState<CompetitionCategory>(initialEntry.category)
   const [segment, setSegment] = useState<Segment>(initialEntry.segment)
@@ -195,6 +198,35 @@ export function App() {
     }, 2400)
   }
 
+  function scrollToTes() {
+    setActiveSection('TES')
+    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  function scrollToPcs() {
+    setActiveSection('PCS')
+    pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  function handleJudgeScroll() {
+    const container = scrollContainerRef.current
+    const pcsEl = pcsSectionRef.current
+    if (!container || !pcsEl) return
+    const threshold = pcsEl.offsetTop - container.offsetTop - 40
+    const nextSection = container.scrollTop >= threshold ? 'PCS' : 'TES'
+    if (nextSection !== activeSection) {
+      setActiveSection(nextSection)
+    }
+  }
+
+  function toggleNv() {
+    if (!selectedElement) return
+    updateElement({
+      ...selectedElement,
+      isNv: !selectedElement.isNv,
+    })
+  }
+  
   function startJudging(entry: CompetitionEntry) {
     const plannedElements = createScoredElements(entry)
     setSelectedEntry(entry)
@@ -207,8 +239,11 @@ export function App() {
     setEditorError('')
     setPcs(getDefaultPcs(entry.division))
     setDeductionExtra(0)
-    setJudgeTab('TES')
+    setActiveSection('TES')
     setScreen('judge')
+    requestAnimationFrame(() => {
+      scrollContainerRef.current?.scrollTo({ top: 0 })
+    })
   }
 
   function resetCurrentScore() {
@@ -341,7 +376,7 @@ export function App() {
       updateElement({
         ...restored,
         goeGrade: selectedElement.goeGrade,
-        isNv: selectedElement.isNv,
+        isNv: false,
         isFall: selectedElement.isFall,
       })
       const jumpIndex = getInitialJumpIndex(restored)
@@ -627,37 +662,37 @@ export function App() {
               </button>
             </div>
 
-            {/* 2段目：TES / PCS タブ切り替え */}
+            {/* 2段目：TES / PCS クイックスクロールナビ */}
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
-                onClick={() => setJudgeTab('TES')}
+                onClick={scrollToTes}
                 className={`py-1.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
-                  judgeTab === 'TES'
+                  activeSection === 'TES'
                     ? 'bg-brandCyan text-white shadow-btn-cyan'
-                    : 'bg-slate-800 text-slate-300'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
                 <i className="fa-solid fa-bolt" /> 技術要素 (TES)
               </button>
               <button
                 type="button"
-                onClick={() => setJudgeTab('PCS')}
+                onClick={scrollToPcs}
                 className={`py-1.5 rounded-xl text-xs font-extrabold transition flex items-center justify-center gap-1.5 ${
-                  judgeTab === 'PCS'
+                  activeSection === 'PCS'
                     ? 'bg-brandYellow text-slate-900 shadow-btn-yellow'
-                    : 'bg-slate-800 text-slate-300'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
               >
-                <i className="fa-solid fa-sliders" /> PCS・減点
+                <i className="fa-solid fa-sliders" /> PCS・減点へ移動 ↓
               </button>
             </div>
 
-            {/* 3段目：【常設・要素変更コマンドパッド】（TESタブ選択時） */}
-            {judgeTab === 'TES' && selectedElement && selectedElementScore && (
+            {/* 3段目：【常設・要素変更コマンドパッド】（TESエリア表示中のみ展開） */}
+            {activeSection === 'TES' && selectedElement && selectedElementScore && (
               <div className="bg-slate-800/95 rounded-2xl p-2.5 border-2 border-brandCyan/60 space-y-2">
-                {/* 選択中要素のステータス行 */}
-                <div className="flex items-center justify-between gap-1.5">
+                {/* 1行目：選択中要素のステータス表示のみ */}
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="bg-brandYellow text-slate-900 font-display font-black text-xs px-2 py-0.5 rounded-lg shrink-0">
                       #{selectedElement.order}
@@ -671,7 +706,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => selectJumpIndex(index)}
-                              className={`font-display font-bold text-sm px-1.5 py-0.5 rounded-md ${
+                              className={`font-display font-bold text-sm px-2 py-0.5 rounded-md ${
                                 selectedJumpIndex === index
                                   ? 'bg-brandCyan text-slate-950'
                                   : 'bg-slate-700 text-white'
@@ -686,7 +721,7 @@ export function App() {
                             <button
                               type="button"
                               onClick={() => selectJumpIndex(selectedElement.jumps.length)}
-                              className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md border border-dashed ${
+                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md border border-dashed ${
                                 selectedJumpIndex === selectedElement.jumps.length
                                   ? 'border-brandYellow bg-brandYellow/20 text-brandYellow'
                                   : 'border-slate-500 text-slate-300'
@@ -701,20 +736,64 @@ export function App() {
                         {selectedElement.code}
                       </div>
                     )}
+                  </div>
 
-                    <span className="text-[11px] font-bold text-brandCyan bg-slate-900 px-2 py-0.5 rounded-md shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {selectedElement.isNv && (
+                      <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded">
+                        NV
+                      </span>
+                    )}
+                    <span className="text-[11px] font-bold text-brandCyan bg-slate-900 px-2 py-0.5 rounded-md">
                       BV {formatScore(selectedElementScore.baseValue)}
                     </span>
                   </div>
+                </div>
 
-                  {/* 修正アクションボタン */}
-                  <div className="flex items-center gap-1 shrink-0">
-                    {selectedElement.category === 'JUMP' && (
-                      <>
+                {/* パターンA：ジャンプ要素用コマンドボタン */}
+                {selectedElement.category === 'JUMP' && (
+                  <div className="space-y-1.5">
+                    {/* 2行目：回転数 0〜5 ＋ NV / x1.1 / 削除 / 戻す */}
+                    <div className="flex items-center gap-1">
+                      <div className="grid grid-cols-6 gap-1 flex-1">
+                        {jumpRotations.map((rot) => {
+                          const isActive = editorRotation === rot
+                          return (
+                            <button
+                              key={rot}
+                              type="button"
+                              onClick={() => selectRotation(rot)}
+                              className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                                rot === 0
+                                  ? 'bg-rose-950 text-rose-300 border border-rose-700'
+                                  : isActive
+                                    ? 'bg-brandYellow text-slate-900 shadow-btn-yellow'
+                                    : 'bg-slate-700 hover:bg-slate-600 text-white'
+                              }`}
+                            >
+                              {rot === 0 ? '0' : `${rot}`}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0 pl-0.5 border-l border-slate-700">
+                        <button
+                          type="button"
+                          onClick={toggleNv}
+                          className={`game-btn text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
+                            selectedElement.isNv
+                              ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
+                              : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
+                          }`}
+                          title="No Value (無効要素 0点)"
+                        >
+                          NV
+                        </button>
                         <button
                           type="button"
                           onClick={toggleSecondHalf}
-                          className={`game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg border ${
+                          className={`game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg border ${
                             selectedElement.isSecondHalf
                               ? 'bg-brandYellow text-slate-900 border-amber-400'
                               : 'bg-slate-700 text-slate-300 border-slate-600'
@@ -726,49 +805,23 @@ export function App() {
                         <button
                           type="button"
                           onClick={deleteLastJump}
-                          className="game-btn text-[11px] font-extrabold px-2 py-1 rounded-lg bg-brandOrange text-white shadow-btn-orange flex items-center gap-1"
+                          className="game-btn text-[11px] font-extrabold px-2 py-1.5 rounded-lg bg-brandOrange text-white shadow-btn-orange flex items-center"
                           title="末尾のジャンプを1つ削除"
                         >
                           <i className="fa-solid fa-delete-left" />
                         </button>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={resetSelectedElement}
-                      className="game-btn text-[10px] font-extrabold px-2 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
-                      title="予定要素に戻す"
-                    >
-                      戻す
-                    </button>
-                  </div>
-                </div>
-
-                {/* パターンA：ジャンプ要素用コマンドボタン */}
-                {selectedElement.category === 'JUMP' && (
-                  <div className="space-y-1.5">
-                    <div className="grid grid-cols-6 gap-1">
-                      {jumpRotations.map((rot) => {
-                        const isActive = editorRotation === rot
-                        return (
-                          <button
-                            key={rot}
-                            type="button"
-                            onClick={() => selectRotation(rot)}
-                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
-                              rot === 0
-                                ? 'bg-rose-950 text-rose-300 border border-rose-700'
-                                : isActive
-                                  ? 'bg-brandYellow text-slate-900 shadow-btn-yellow'
-                                  : 'bg-slate-700 hover:bg-slate-600 text-white'
-                            }`}
-                          >
-                            {rot === 0 ? '0(抜)' : `${rot}回転`}
-                          </button>
-                        )
-                      })}
+                        <button
+                          type="button"
+                          onClick={resetSelectedElement}
+                          className="game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
+                          title="予定要素に戻す"
+                        >
+                          戻す
+                        </button>
+                      </div>
                     </div>
 
+                    {/* 3行目：ジャンプ種類（T, S, Lo, F, Lz, A, Eu） */}
                     <div className="grid grid-cols-7 gap-1">
                       {jumpTypes.map((type) => {
                         const isActive = editorType === type
@@ -804,26 +857,8 @@ export function App() {
 
                 {/* パターンB：スピン・ステップ要素用レベル変更ボタン */}
                 {selectedElement.category !== 'JUMP' && (
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-slate-400">
-                        レベル変更 (B / 1 / 2 / 3 / 4)
-                      </span>
-                      {selectedElement.category === 'SPIN' && (
-                        <button
-                          type="button"
-                          onClick={() => updateElement(toggleSpinVMark(selectedElement))}
-                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md ${
-                            selectedElement.code.endsWith('V')
-                              ? 'bg-brandOrange text-white'
-                              : 'bg-slate-700 text-slate-300'
-                          }`}
-                        >
-                          Vマーク切替
-                        </button>
-                      )}
-                    </div>
-                    <div className="grid grid-cols-5 gap-1.5">
+                  <div className="flex items-center gap-1">
+                    <div className="grid grid-cols-5 gap-1 flex-1">
                       {spinStepLevels.map((lvl) => {
                         const currentLevelMatch = selectedElement.code.match(/([B1-4])V?$/)?.[1]
                         const isActive = currentLevelMatch === lvl
@@ -843,6 +878,40 @@ export function App() {
                         )
                       })}
                     </div>
+                    <div className="flex items-center gap-1 shrink-0 pl-0.5 border-l border-slate-700">
+                      <button
+                        type="button"
+                        onClick={toggleNv}
+                        className={`game-btn text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
+                          selectedElement.isNv
+                            ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
+                            : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
+                        }`}
+                        title="No Value (無効要素 0点)"
+                      >
+                        NV
+                      </button>
+                      {selectedElement.category === 'SPIN' && (
+                        <button
+                          type="button"
+                          onClick={() => updateElement(toggleSpinVMark(selectedElement))}
+                          className={`game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg border ${
+                            selectedElement.code.endsWith('V')
+                              ? 'bg-brandOrange text-white border-orange-400'
+                              : 'bg-slate-700 text-slate-300 border-slate-600'
+                          }`}
+                        >
+                          V
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={resetSelectedElement}
+                        className="game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
+                      >
+                        戻す
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -855,127 +924,149 @@ export function App() {
             )}
           </header>
 
-          {/* タブコンテンツ1: TES（エレメンツリスト＆GOE操作） */}
-          {judgeTab === 'TES' && (
-            <div className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-2.5">
-              <div className="space-y-2.5 pb-4">
-                {elements.map((element) => {
-                  const isSelected = element.id === selectedElement?.id
-                  const isRepeatReduced = repeatReducedElementIds.has(element.id)
-                  const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
-                  const isModified = element.code !== element.plannedCode
+          {/* 1画面統合スクロールエリア：TES要素リスト ＋ PCS ＆ 減点 */}
+          <div
+            ref={scrollContainerRef}
+            onScroll={handleJudgeScroll}
+            className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4"
+          >
+            {/* セクション1：技術要素（TES）カード一覧 */}
+            <div className="space-y-2.5">
+              {elements.map((element) => {
+                const isSelected = element.id === selectedElement?.id
+                const isRepeatReduced = repeatReducedElementIds.has(element.id)
+                const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
+                const isModified = element.code !== element.plannedCode
 
-                  return (
-                    <div
-                      key={element.id}
-                      onClick={() => selectElement(element)}
-                      className={`cursor-pointer rounded-3xl p-3.5 transition border-2 ${
-                        isSelected
-                          ? 'bg-white border-brandCyan shadow-game-lg ring-2 ring-brandCyan/20'
-                          : 'bg-white/95 border-sky-100 shadow-game hover:border-sky-300'
-                      }`}
-                    >
-                      {/* 上段：要素番号・コード・バッジ・得点 */}
-                      <div className="flex items-center justify-between gap-2 mb-2.5">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-6 h-6 rounded-xl font-display font-bold text-xs flex items-center justify-center shrink-0 ${
-                              isSelected
-                                ? 'bg-brandCyan text-white'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {element.order}
-                          </span>
+                return (
+                  <div
+                    key={element.id}
+                    onClick={() => selectElement(element)}
+                    className={`cursor-pointer rounded-3xl p-3.5 transition border-2 ${
+                      isSelected
+                        ? 'bg-white border-brandCyan shadow-game-lg ring-2 ring-brandCyan/20'
+                        : 'bg-white/95 border-sky-100 shadow-game hover:border-sky-300'
+                    }`}
+                  >
+                    {/* 上段：要素番号・コード・バッジ・得点 */}
+                    <div className="flex items-center justify-between gap-2 mb-2.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-xl font-display font-bold text-xs flex items-center justify-center shrink-0 ${
+                            isSelected
+                              ? 'bg-brandCyan text-white'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {element.order}
+                        </span>
 
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-display font-bold text-base text-slate-900">
-                                {element.code}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span
+                              className={`font-display font-bold text-base ${
+                                element.isNv ? 'text-slate-400 line-through' : 'text-slate-900'
+                              }`}
+                            >
+                              {element.code}
+                            </span>
+                            {element.isNv && (
+                              <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded-md">
+                                NV (無効)
                               </span>
-                              {element.isSecondHalf && (
-                                <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
-                                  x1.1
-                                </span>
-                              )}
-                              {isRepeatReduced && (
-                                <span className="text-[10px] font-extrabold bg-rose-100 text-brandMagenta px-1.5 py-0.5 rounded-md">
-                                  REP (×0.7)
-                                </span>
-                              )}
-                              {isModified && (
-                                <span className="text-[10px] font-bold text-slate-400 line-through">
-                                  予定: {element.plannedCode}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleFall(element.id)
-                            }}
-                            className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border transition ${
-                              element.isFall
-                                ? 'bg-brandMagenta text-white border-rose-700'
-                                : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-brandMagenta'
-                            }`}
-                          >
-                            Fall
-                          </button>
-
-                          <div className="text-right min-w-[64px]">
-                            <div className="font-display font-bold text-base text-slate-900 leading-none">
-                              {formatScore(elScore.score)}
-                            </div>
-                            <div className="text-[10px] font-bold text-slate-400 mt-0.5">
-                              BV {formatScore(elScore.baseValue)} (
-                              {elScore.goeValue >= 0
-                                ? `+${formatScore(elScore.goeValue)}`
-                                : formatScore(elScore.goeValue)}
-                              )
-                            </div>
+                            )}
+                            {element.isSecondHalf && !element.isNv && (
+                              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
+                                x1.1
+                              </span>
+                            )}
+                            {isRepeatReduced && !element.isNv && (
+                              <span className="text-[10px] font-extrabold bg-rose-100 text-brandMagenta px-1.5 py-0.5 rounded-md">
+                                REP (×0.7)
+                              </span>
+                            )}
+                            {isModified && (
+                              <span className="text-[10px] font-bold text-slate-400 line-through">
+                                予定: {element.plannedCode}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
 
-                      {/* 下段：GOE -5 〜 +5 ボタン */}
-                      <div
-                        className="grid grid-cols-11 gap-1"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {goeGrades.map((grade) => {
-                          const active = element.goeGrade === grade
-                          return (
-                            <button
-                              key={grade}
-                              type="button"
-                              onClick={() => updateGoe(element.id, grade)}
-                              className={`game-btn py-1.5 rounded-lg font-display font-bold text-[11px] transition ${getGoeButtonClass(
-                                grade,
-                                active,
-                              )}`}
-                            >
-                              {formatGoe(grade)}
-                            </button>
-                          )
-                        })}
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            toggleFall(element.id)
+                          }}
+                          className={`text-[10px] font-extrabold px-2 py-1 rounded-lg border transition ${
+                            element.isFall
+                              ? 'bg-brandMagenta text-white border-rose-700'
+                              : 'bg-slate-50 text-slate-400 border-slate-200 hover:text-brandMagenta'
+                          }`}
+                        >
+                          Fall
+                        </button>
+
+                        <div className="text-right min-w-[64px]">
+                          <div className="font-display font-bold text-base text-slate-900 leading-none">
+                            {formatScore(elScore.score)}
+                          </div>
+                          <div className="text-[10px] font-bold text-slate-400 mt-0.5">
+                            BV {formatScore(elScore.baseValue)} (
+                            {elScore.goeValue >= 0
+                              ? `+${formatScore(elScore.goeValue)}`
+                              : formatScore(elScore.goeValue)}
+                            )
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
 
-          {/* タブコンテンツ2: PCS ＆ 減点 */}
-          {judgeTab === 'PCS' && (
-            <div className="flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4">
+                    {/* 下段：GOE -5 〜 +5 ボタン */}
+                    <div
+                      className={`grid grid-cols-11 gap-1 ${
+                        element.isNv ? 'opacity-40 pointer-events-none' : ''
+                      }`}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {goeGrades.map((grade) => {
+                        const active = element.goeGrade === grade
+                        return (
+                          <button
+                            key={grade}
+                            type="button"
+                            onClick={() => updateGoe(element.id, grade)}
+                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-[11px] transition ${getGoeButtonClass(
+                              grade,
+                              active,
+                            )}`}
+                          >
+                            {formatGoe(grade)}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* セクション2：PCS ＆ 追加ディダクション（下部配置・スクロール移動先） */}
+            <div ref={pcsSectionRef} className="pt-2 pb-6 space-y-4 scroll-mt-2">
+              <div className="flex items-center gap-2 px-1">
+                <div className="h-px bg-sky-200 flex-1" />
+                <span className="text-[11px] font-extrabold text-brandCyan tracking-wider uppercase">
+                  PCS & DEDUCTIONS
+                </span>
+                <div className="h-px bg-sky-200 flex-1" />
+              </div>
+
+              {/* PCSカード（既存の JSX をそのまま配置） */}
               <div className="bg-white rounded-3xl p-4 shadow-game border-2 border-sky-100 space-y-5">
+                <div className="flex-1 overflow-y-auto phone-scroll px-4 py-4 space-y-4">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <h3 className="font-extrabold text-sm text-slate-800 flex items-center gap-2">
                     <span className="w-6 h-6 rounded-lg bg-brandYellow text-slate-900 flex items-center justify-center text-xs font-black">
@@ -1035,6 +1126,7 @@ export function App() {
                     />
                   </div>
                 ))}
+                </div>
               </div>
 
               {/* 減点（Deductions）カード */}
@@ -1068,7 +1160,8 @@ export function App() {
                 </div>
               </div>
             </div>
-          )}
+          </div>
+          
 
           {/* 下部固定アクションバー */}
           <div className="bg-white border-t border-sky-100 px-3.5 py-2.5 shrink-0">
