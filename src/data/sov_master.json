@@ -217,115 +217,213 @@
     "is_valid": true
   },
   {
-    "id": "CCoSpB",
+    "id": "USpB",
     "category": "SPIN",
-    "base_value": 2.0,
-    "goe_factor": 0.2,
+    "base_value": 1.2,
+    "goe_factor": 0.12,
     "is_valid": true
   },
   {
-    "id": "CCoSp1",
-    "category": "SPIN",
-    "base_value": 2.4,
-    "goe_factor": 0.24,
-    "is_valid": true
-  },
-  {
-    "id": "CCoSp2",
-    "category": "SPIN",
-    "base_value": 3.0,
-    "goe_factor": 0.3,
-    "is_valid": true
-  },
-  {
-    "id": "CCoSp3",
-    "category": "SPIN",
-    "base_value": 3.6,
-    "goe_factor": 0.36,
-    "is_valid": true
-  },
-  {
-    "id": "CCoSp4",
-    "category": "SPIN",
-    "base_value": 4.2,
-    "goe_factor": 0.42,
-    "is_valid": true
-  },
-  {
-    "id": "CCoSpBV",
+    "id": "USp1",
     "category": "SPIN",
     "base_value": 1.5,
     "goe_factor": 0.15,
     "is_valid": true
   },
   {
-    "id": "CCoSp1V",
+    "id": "USp2",
     "category": "SPIN",
     "base_value": 1.8,
     "goe_factor": 0.18,
     "is_valid": true
   },
   {
-    "id": "CCoSp2V",
+    "id": "USp3",
     "category": "SPIN",
-    "base_value": 2.25,
+    "base_value": 2.3,
     "goe_factor": 0.23,
     "is_valid": true
   },
   {
-    "id": "CCoSp3V",
-    "category": "SPIN",
-    "base_value": 2.7,
-    "goe_factor": 0.27,
-    "is_valid": true
-  },
-  {
-    "id": "CCoSp4V",
-    "category": "SPIN",
-    "base_value": 3.15,
-    "goe_factor": 0.32,
-    "is_valid": true
-  },
-  {
-    "id": "FSSpB",
-    "category": "SPIN",
-    "base_value": 2.0,
-    "goe_factor": 0.2,
-    "is_valid": true
-  },
-  {
-    "id": "FSSp1",
-    "category": "SPIN",
-    "base_value": 2.4,
-    "goe_factor": 0.24,
-    "is_valid": true
-  },
-  {
-    "id": "FSSp2",
+    "id": "USp4",
     "category": "SPIN",
     "base_value": 2.8,
     "goe_factor": 0.28,
     "is_valid": true
   },
   {
-    "id": "FSSp3",
+    "id": "LSpB",
     "category": "SPIN",
-    "base_value": 3.1,
-    "goe_factor": 0.31,
+    "base_value": 1.4,
+    "goe_factor": 0.14,
     "is_valid": true
   },
   {
-    "id": "FSSp4",
+    "id": "LSp1",
     "category": "SPIN",
-    "base_value": 3.6,
-    "goe_factor": 0.36,
+    "base_value": 1.8,
+    "goe_factor": 0.18,
     "is_valid": true
   },
   {
-    "id": "FSSp4V",
+    "id": "LSp2",
+    "category": "SPIN",
+    "base_value": 2.3,
+    "goe_factor": 0.23,
+    "is_valid": true
+  },
+  {
+    "id": "LSp3",
+    "category": "SPIN",
+    "base_value": 2.9,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "LSp4",
+    "category": "SPIN",
+    "base_value": 3.2,
+    "goe_factor": 0.32,
+    "is_valid": true
+  },
+  {
+    "id": "CSpB",
+    "category": "SPIN",
+    "base_value": 1.3,
+    "goe_factor": 0.13,
+    "is_valid": true
+  },
+  {
+    "id": "CSp1",
+    "category": "SPIN",
+    "base_value": 1.7,
+    "goe_factor": 0.17,
+    "is_valid": true
+  },
+  {
+    "id": "CSp2",
+    "category": "SPIN",
+    "base_value": 2.2,
+    "goe_factor": 0.22,
+    "is_valid": true
+  },
+  {
+    "id": "CSp3",
     "category": "SPIN",
     "base_value": 2.7,
     "goe_factor": 0.27,
+    "is_valid": true
+  },
+  {
+    "id": "CSp4",
+    "category": "SPIN",
+    "base_value": 3.0,
+    "goe_factor": 0.3,
+    "is_valid": true
+  },
+  {
+    "id": "SSpB",
+    "category": "SPIN",
+    "base_value": 1.3,
+    "goe_factor": 0.13,
+    "is_valid": true
+  },
+  {
+    "id": "SSp1",
+    "category": "SPIN",
+    "base_value": 1.6,
+    "goe_factor": 0.16,
+    "is_valid": true
+  },
+  {
+    "id": "SSp2",
+    "category": "SPIN",
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "SSp3",
+    "category": "SPIN",
+    "base_value": 2.5,
+    "goe_factor": 0.25,
+    "is_valid": true
+  },
+  {
+    "id": "SSp4",
+    "category": "SPIN",
+    "base_value": 2.9,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "FUSpB",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp1",
+    "category": "SPIN",
+    "base_value": 2.1,
+    "goe_factor": 0.21,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp2",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp3",
+    "category": "SPIN",
+    "base_value": 2.9,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp4",
+    "category": "SPIN",
+    "base_value": 3.4,
+    "goe_factor": 0.34,
+    "is_valid": true
+  },
+  {
+    "id": "FLSpB",
+    "category": "SPIN",
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp1",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp2",
+    "category": "SPIN",
+    "base_value": 2.9,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp3",
+    "category": "SPIN",
+    "base_value": 3.4,
+    "goe_factor": 0.34,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp4",
+    "category": "SPIN",
+    "base_value": 3.8,
+    "goe_factor": 0.38,
     "is_valid": true
   },
   {
@@ -364,10 +462,38 @@
     "is_valid": true
   },
   {
-    "id": "FCSp4V",
+    "id": "FSSpB",
     "category": "SPIN",
-    "base_value": 2.85,
-    "goe_factor": 0.29,
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp1",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp2",
+    "category": "SPIN",
+    "base_value": 2.8,
+    "goe_factor": 0.28,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp3",
+    "category": "SPIN",
+    "base_value": 3.1,
+    "goe_factor": 0.31,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp4",
+    "category": "SPIN",
+    "base_value": 3.6,
+    "goe_factor": 0.36,
     "is_valid": true
   },
   {
@@ -406,6 +532,419 @@
     "is_valid": true
   },
   {
+    "id": "CCSpB",
+    "category": "SPIN",
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp1",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp2",
+    "category": "SPIN",
+    "base_value": 2.9,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp3",
+    "category": "SPIN",
+    "base_value": 3.4,
+    "goe_factor": 0.34,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp4",
+    "category": "SPIN",
+    "base_value": 3.8,
+    "goe_factor": 0.38,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSpB",
+    "category": "SPIN",
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp1",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp2",
+    "category": "SPIN",
+    "base_value": 3.0,
+    "goe_factor": 0.3,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp3",
+    "category": "SPIN",
+    "base_value": 3.6,
+    "goe_factor": 0.36,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp4",
+    "category": "SPIN",
+    "base_value": 4.2,
+    "goe_factor": 0.42,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSpB",
+    "category": "SPIN",
+    "base_value": 2.0,
+    "goe_factor": 0.2,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp1",
+    "category": "SPIN",
+    "base_value": 2.4,
+    "goe_factor": 0.24,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp2",
+    "category": "SPIN",
+    "base_value": 3.0,
+    "goe_factor": 0.3,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp3",
+    "category": "SPIN",
+    "base_value": 3.6,
+    "goe_factor": 0.36,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp4",
+    "category": "SPIN",
+    "base_value": 4.2,
+    "goe_factor": 0.42,
+    "is_valid": true
+  },
+  {
+    "id": "CoSpB",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "CoSp1",
+    "category": "SPIN",
+    "base_value": 2.1,
+    "goe_factor": 0.21,
+    "is_valid": true
+  },
+  {
+    "id": "CoSp2",
+    "category": "SPIN",
+    "base_value": 2.5,
+    "goe_factor": 0.25,
+    "is_valid": true
+  },
+  {
+    "id": "CoSp3",
+    "category": "SPIN",
+    "base_value": 3.0,
+    "goe_factor": 0.3,
+    "is_valid": true
+  },
+  {
+    "id": "CoSp4",
+    "category": "SPIN",
+    "base_value": 3.6,
+    "goe_factor": 0.36,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSpBV",
+    "category": "SPIN",
+    "base_value": 1.5,
+    "goe_factor": 0.15,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp1V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp2V",
+    "category": "SPIN",
+    "base_value": 2.25,
+    "goe_factor": 0.23,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp3V",
+    "category": "SPIN",
+    "base_value": 2.7,
+    "goe_factor": 0.27,
+    "is_valid": true
+  },
+  {
+    "id": "CCoSp4V",
+    "category": "SPIN",
+    "base_value": 3.15,
+    "goe_factor": 0.32,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSpBV",
+    "category": "SPIN",
+    "base_value": 1.5,
+    "goe_factor": 0.15,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp1V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp2V",
+    "category": "SPIN",
+    "base_value": 2.25,
+    "goe_factor": 0.23,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp3V",
+    "category": "SPIN",
+    "base_value": 2.7,
+    "goe_factor": 0.27,
+    "is_valid": true
+  },
+  {
+    "id": "FCCoSp4V",
+    "category": "SPIN",
+    "base_value": 3.15,
+    "goe_factor": 0.32,
+    "is_valid": true
+  },
+  {
+    "id": "FCSpBV",
+    "category": "SPIN",
+    "base_value": 1.43,
+    "goe_factor": 0.14,
+    "is_valid": true
+  },
+  {
+    "id": "FCSp1V",
+    "category": "SPIN",
+    "base_value": 1.73,
+    "goe_factor": 0.17,
+    "is_valid": true
+  },
+  {
+    "id": "FCSp2V",
+    "category": "SPIN",
+    "base_value": 2.1,
+    "goe_factor": 0.21,
+    "is_valid": true
+  },
+  {
+    "id": "FCSp3V",
+    "category": "SPIN",
+    "base_value": 2.55,
+    "goe_factor": 0.26,
+    "is_valid": true
+  },
+  {
+    "id": "FCSp4V",
+    "category": "SPIN",
+    "base_value": 2.85,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "FSSpBV",
+    "category": "SPIN",
+    "base_value": 1.5,
+    "goe_factor": 0.15,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp1V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp2V",
+    "category": "SPIN",
+    "base_value": 2.1,
+    "goe_factor": 0.21,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp3V",
+    "category": "SPIN",
+    "base_value": 2.33,
+    "goe_factor": 0.23,
+    "is_valid": true
+  },
+  {
+    "id": "FSSp4V",
+    "category": "SPIN",
+    "base_value": 2.7,
+    "goe_factor": 0.27,
+    "is_valid": true
+  },
+  {
+    "id": "FLSpBV",
+    "category": "SPIN",
+    "base_value": 1.5,
+    "goe_factor": 0.15,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp1V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp2V",
+    "category": "SPIN",
+    "base_value": 2.18,
+    "goe_factor": 0.22,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp3V",
+    "category": "SPIN",
+    "base_value": 2.55,
+    "goe_factor": 0.26,
+    "is_valid": true
+  },
+  {
+    "id": "FLSp4V",
+    "category": "SPIN",
+    "base_value": 2.85,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "FUSpBV",
+    "category": "SPIN",
+    "base_value": 1.35,
+    "goe_factor": 0.14,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp1V",
+    "category": "SPIN",
+    "base_value": 1.58,
+    "goe_factor": 0.16,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp2V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp3V",
+    "category": "SPIN",
+    "base_value": 2.18,
+    "goe_factor": 0.22,
+    "is_valid": true
+  },
+  {
+    "id": "FUSp4V",
+    "category": "SPIN",
+    "base_value": 2.55,
+    "goe_factor": 0.26,
+    "is_valid": true
+  },
+  {
+    "id": "CCSpBV",
+    "category": "SPIN",
+    "base_value": 1.5,
+    "goe_factor": 0.15,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp1V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp2V",
+    "category": "SPIN",
+    "base_value": 2.18,
+    "goe_factor": 0.22,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp3V",
+    "category": "SPIN",
+    "base_value": 2.55,
+    "goe_factor": 0.26,
+    "is_valid": true
+  },
+  {
+    "id": "CCSp4V",
+    "category": "SPIN",
+    "base_value": 2.85,
+    "goe_factor": 0.29,
+    "is_valid": true
+  },
+  {
+    "id": "CSSpBV",
+    "category": "SPIN",
+    "base_value": 1.43,
+    "goe_factor": 0.14,
+    "is_valid": true
+  },
+  {
+    "id": "CSSp1V",
+    "category": "SPIN",
+    "base_value": 1.73,
+    "goe_factor": 0.17,
+    "is_valid": true
+  },
+  {
+    "id": "CSSp2V",
+    "category": "SPIN",
+    "base_value": 2.1,
+    "goe_factor": 0.21,
+    "is_valid": true
+  },
+  {
+    "id": "CSSp3V",
+    "category": "SPIN",
+    "base_value": 2.33,
+    "goe_factor": 0.23,
+    "is_valid": true
+  },
+  {
     "id": "CSSp4V",
     "category": "SPIN",
     "base_value": 2.7,
@@ -413,38 +952,73 @@
     "is_valid": true
   },
   {
-    "id": "LSpB",
+    "id": "CLSpBV",
     "category": "SPIN",
-    "base_value": 1.4,
-    "goe_factor": 0.14,
+    "base_value": 1.5,
+    "goe_factor": 0.15,
     "is_valid": true
   },
   {
-    "id": "LSp1",
+    "id": "CLSp1V",
     "category": "SPIN",
     "base_value": 1.8,
     "goe_factor": 0.18,
     "is_valid": true
   },
   {
-    "id": "LSp2",
+    "id": "CLSp2V",
     "category": "SPIN",
-    "base_value": 2.3,
-    "goe_factor": 0.23,
+    "base_value": 2.18,
+    "goe_factor": 0.22,
     "is_valid": true
   },
   {
-    "id": "LSp3",
+    "id": "CLSp3V",
     "category": "SPIN",
-    "base_value": 2.9,
+    "base_value": 2.55,
+    "goe_factor": 0.26,
+    "is_valid": true
+  },
+  {
+    "id": "CLSp4V",
+    "category": "SPIN",
+    "base_value": 2.85,
     "goe_factor": 0.29,
     "is_valid": true
   },
   {
-    "id": "LSp4",
+    "id": "CUSpBV",
     "category": "SPIN",
-    "base_value": 3.2,
-    "goe_factor": 0.32,
+    "base_value": 1.35,
+    "goe_factor": 0.14,
+    "is_valid": true
+  },
+  {
+    "id": "CUSp1V",
+    "category": "SPIN",
+    "base_value": 1.58,
+    "goe_factor": 0.16,
+    "is_valid": true
+  },
+  {
+    "id": "CUSp2V",
+    "category": "SPIN",
+    "base_value": 1.8,
+    "goe_factor": 0.18,
+    "is_valid": true
+  },
+  {
+    "id": "CUSp3V",
+    "category": "SPIN",
+    "base_value": 2.18,
+    "goe_factor": 0.22,
+    "is_valid": true
+  },
+  {
+    "id": "CUSp4V",
+    "category": "SPIN",
+    "base_value": 2.55,
+    "goe_factor": 0.26,
     "is_valid": true
   },
   {
