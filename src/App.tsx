@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { competitionData, sovByCode } from './data/masterData'
 import { useAggregatedStats } from './hooks/useAggregatedStats'
 import {
@@ -11,7 +11,6 @@ import {
   MAX_JUMP_PARTS,
   removeJumpAt,
   replaceJumpAt,
-  setJumpElementKind,
   setJumpElementAsZero,
   toggleSpinVMark,
 } from './lib/elementParser'
@@ -154,6 +153,13 @@ function App() {
     setEditorError('')
   }
 
+  function appendJumpSlot() {
+    if (!selectedElement || selectedElement.category !== 'JUMP') return
+    selectJumpIndex(selectedElement.jumps.length)
+    setEditorRotation(null)
+    setEditorType(null)
+  }
+
   function updateElement(updated: ScoredElement) {
     setElements((current) => current.map((element) => element.id === updated.id ? updated : element))
   }
@@ -220,25 +226,19 @@ function App() {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
     try {
       const currentJump = selectedElement.jumps[selectedJumpIndex]
+      const eulerIndex = currentJump?.type === 'Eu'
+        ? selectedJumpIndex
+        : Math.min(Math.max(selectedJumpIndex, 1), selectedElement.jumps.length - 1)
       const updated = currentJump?.type === 'Eu'
-        ? replaceJumpAt(selectedElement, selectedJumpIndex, createEulerJump())
-        : insertJumpAt(selectedElement, selectedJumpIndex, createEulerJump())
+        ? replaceJumpAt(selectedElement, eulerIndex, createEulerJump())
+        : insertJumpAt(selectedElement, eulerIndex, createEulerJump())
       updateElement(updated)
+      setSelectedJumpIndex(eulerIndex)
       setEditorRotation(null)
       setEditorType('Eu')
       setEditorError('')
     } catch (error) {
       setEditorError(error instanceof Error ? error.message : 'オイラーを反映できませんでした。')
-    }
-  }
-
-  function chooseJumpElementKind(kind: 'COMBINATION' | 'SEQUENCE') {
-    if (!selectedElement || selectedElement.category !== 'JUMP') return
-    try {
-      updateElement(setJumpElementKind(selectedElement, kind))
-      setEditorError('')
-    } catch (error) {
-      setEditorError(error instanceof Error ? error.message : 'ジャンプ要素の種別を変更できませんでした。')
     }
   }
 
@@ -332,36 +332,19 @@ function App() {
   }
 
   const isEditingJump = selectedElement?.category === 'JUMP'
-  const canInsertEuler = Boolean(
-    isEditingJump
-    && selectedEntry?.segment === 'FS'
-    && selectedJumpIndex > 0
-    && selectedJumpIndex < (selectedElement?.jumps.length ?? 0)
-    && !elements.some((element) =>
-      element.id !== selectedElement?.id && element.jumps.some((jump) => jump.type === 'Eu'),
-    ),
-  )
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[402px] overflow-x-clip bg-ice text-ink shadow-2xl">
-      <header className="sticky top-0 z-30 max-h-[33dvh] overflow-y-auto border-b border-slate-700 bg-slate-950 pt-[calc(env(safe-area-inset-top)+0.25rem)] text-white shadow-xl">
-        <div className="px-3 pb-2">
+      <header className="sticky top-0 z-30 border-b border-slate-700 bg-slate-950 pt-[calc(env(safe-area-inset-top)+0.125rem)] text-white shadow-xl">
+        <div className="px-2 pb-1">
           <div className="flex items-center justify-between gap-3">
-            <a className="flex min-w-0 items-center gap-2.5 text-white no-underline" href="/">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl rounded-bl-sm bg-violet text-xs font-black">
-                GPF
-              </span>
-              <span className="truncate text-xs font-black tracking-tight sm:text-sm">
-                JUDGE <span className="text-violet-300">PLAY</span>
-                <span className="mt-1 hidden font-mono text-[8px] font-medium tracking-[0.18em] text-slate-400 sm:block">
-                  FINAL 2026 · FAN MOCK
-                </span>
-              </span>
+            <a className="min-w-0 truncate text-[9px] font-black tracking-tight text-white no-underline" href="/">
+              GPF <span className="text-violet-300">JUDGE PLAY</span>
             </a>
-            <nav aria-label="メインメニュー" className="flex shrink-0 rounded-xl bg-slate-800 p-1">
+            <nav aria-label="メインメニュー" className="flex shrink-0 rounded-lg bg-slate-800 p-0.5">
               <button
                 aria-pressed={view === 'judge'}
-                className={`min-h-10 rounded-lg px-3 py-2 text-[10px] font-extrabold ${
+                className={`min-h-6 rounded-md px-2 py-0.5 text-[8px] font-extrabold ${
                   view === 'judge' ? 'bg-violet text-white' : 'text-slate-300'
                 }`}
                 onClick={() => setView('judge')}
@@ -371,7 +354,7 @@ function App() {
               </button>
               <button
                 aria-pressed={view === 'stats'}
-                className={`min-h-10 rounded-lg px-3 py-2 text-[10px] font-extrabold ${
+                className={`min-h-6 rounded-md px-2 py-0.5 text-[8px] font-extrabold ${
                   view === 'stats' ? 'bg-violet text-white' : 'text-slate-300'
                 }`}
                 onClick={() => setView('stats')}
@@ -382,11 +365,11 @@ function App() {
             </nav>
           </div>
 
-          <div className="mt-1 grid grid-cols-3 gap-1.5">
+          <div className="mt-0.5 grid grid-cols-3 gap-1">
             <label className="min-w-0">
               <select
                 aria-label="カテゴリー"
-                className="min-h-9 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-white"
+                className="min-h-6 w-full rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
                 onChange={(event) => changeFilters(event.target.value as CompetitionCategory, segment)}
                 value={category}
               >
@@ -398,7 +381,7 @@ function App() {
             <label className="min-w-0">
               <select
                 aria-label="セグメント"
-                className="min-h-9 w-full rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-white"
+                className="min-h-6 w-full rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
                 onChange={(event) => changeFilters(category, event.target.value as Segment)}
                 value={segment}
               >
@@ -409,7 +392,7 @@ function App() {
             <label className="min-w-0">
               <select
                 aria-label="選手"
-                className="min-h-9 w-full truncate rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-white"
+                className="min-h-6 w-full truncate rounded-md border border-slate-700 bg-slate-800 px-1.5 py-0 text-[8px] font-bold text-white"
                 onChange={(event) => {
                   const entry = visibleEntries.find((candidate) => candidate.id === event.target.value)
                   if (entry) chooseEntry(entry)
@@ -427,50 +410,72 @@ function App() {
 
           {view === 'judge' && selectedEntry && score && (
             <>
-              <div className="mt-1 grid grid-cols-5 divide-x divide-slate-700 rounded-lg bg-slate-900 px-1 py-1 text-center">
+              <div className="mt-0.5 grid grid-cols-5 divide-x divide-slate-700 rounded-md bg-slate-900 px-0.5 py-0.5 text-center">
                 <ScoreMetric label="TES" value={formatScore(score.tes)} />
                 <ScoreMetric label="PCS" value={formatScore(score.pcs)} />
                 <ScoreMetric label="DED" value={score.deductions ? `-${formatScore(score.deductions)}` : '0.00'} />
                 <ScoreMetric label="TOTAL" value={formatScore(score.total)} highlight />
                 <button
-                  className="min-h-8 rounded-md bg-violet px-1 text-[8px] font-black text-white"
+                  className="min-h-6 rounded bg-violet px-1 text-[7px] font-black text-white"
                   onClick={() => document.getElementById('pcs-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                   type="button"
                 >
-                  PCS・減点へ
+                  PCS
                 </button>
               </div>
-              {score.ruleViolations.length > 0 && (
-                <details className="mt-2 rounded-lg border border-amber-400/40 bg-amber-950/60 px-2.5 py-1.5 text-[9px] text-amber-100">
-                  <summary className="cursor-pointer font-bold">
-                    ルール確認: {score.ruleViolations.length}件
-                  </summary>
-                  <ul className="mb-1 mt-1 list-disc space-y-0.5 pl-4">
-                    {score.ruleViolations.map((violation) => (
-                      <li key={violation.code}>{violation.message}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
               {selectedElement && (
-                <div className="mt-1 rounded-lg border border-cyan-400/40 bg-slate-800 p-1.5">
-                  <div className="flex min-w-0 items-center gap-1">
-                    <span className="shrink-0 rounded bg-cyan-400 px-1.5 py-1 font-mono text-[8px] font-black text-slate-950">
+                <div className="mt-0.5 rounded-md border border-cyan-400/40 bg-slate-800 p-1">
+                  <div className="flex min-w-0 items-center gap-0.5">
+                    <span className="shrink-0 rounded bg-cyan-400 px-1 py-0.5 font-mono text-[8px] font-black text-slate-950">
                       #{selectedElement.order}
                     </span>
-                    <strong className="min-w-0 flex-1 truncate font-mono text-[10px]">{selectedElement.code}</strong>
+                    {isEditingJump
+                      ? selectedElement.jumps.map((jump, index) => (
+                        <Fragment key={`${selectedElement.id}-part-${index}`}>
+                          {index > 0 && <span className="font-mono text-[7px] text-slate-400">+</span>}
+                          <button
+                            aria-label={`構成パーツ ${jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}`}
+                            aria-pressed={selectedJumpIndex === index}
+                            className={`min-h-5 shrink-0 rounded px-1 font-mono text-[8px] font-bold ${
+                              selectedJumpIndex === index
+                                ? 'bg-cyan-400 text-slate-950'
+                                : 'bg-slate-700 text-slate-100'
+                            }`}
+                            onClick={() => selectJumpIndex(index)}
+                            type="button"
+                          >
+                            {jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}
+                          </button>
+                        </Fragment>
+                      ))
+                      : <strong className="min-w-0 max-w-[5rem] truncate font-mono text-[9px]">{selectedElement.code}</strong>}
+                    {isEditingJump && selectedElement.jumps.length < MAX_JUMP_PARTS && (
+                      <button
+                        aria-label="ジャンプ構成パーツを追加"
+                        aria-pressed={selectedJumpIndex === selectedElement.jumps.length}
+                        className={`min-h-5 shrink-0 rounded px-1 font-mono text-[8px] font-bold ${
+                          selectedJumpIndex === selectedElement.jumps.length
+                            ? 'bg-cyan-400 text-slate-950'
+                            : 'bg-slate-700 text-slate-100'
+                        }`}
+                        onClick={appendJumpSlot}
+                        type="button"
+                      >
+                        +
+                      </button>
+                    )}
                     {isEditingJump && (
-                      <span className="shrink-0 font-mono text-[8px] text-cyan-200">
+                      <span className="shrink-0 font-mono text-[7px] text-cyan-200">
                         BV {formatScore(calculateElementScore(selectedElement, sovByCode, repeatReducedElementIds.has(selectedElement.id)).baseValue)}
                       </span>
                     )}
                     {selectedElement.isSecondHalf && (
-                      <span className="shrink-0 rounded bg-amber-300 px-1 py-0.5 text-[8px] font-black text-amber-950">x1.1</span>
+                      <span className="shrink-0 rounded bg-amber-300 px-1 py-0.5 text-[7px] font-black text-amber-950">x1.1</span>
                     )}
                     {isEditingJump && (
                       <>
                         <button
-                          className="min-h-7 shrink-0 rounded-md bg-slate-700 px-1.5 text-[7px] font-bold text-white disabled:opacity-40"
+                          className="min-h-5 shrink-0 rounded bg-slate-700 px-1 text-[6px] font-bold text-white disabled:opacity-40"
                           disabled={selectedElement.jumps.length === 0}
                           onClick={deleteLastJump}
                           type="button"
@@ -478,7 +483,7 @@ function App() {
                           1つ削除
                         </button>
                         <button
-                          className="min-h-7 shrink-0 rounded-md bg-slate-700 px-1.5 text-[7px] font-bold text-white"
+                          className="min-h-5 shrink-0 rounded bg-slate-700 px-1 text-[6px] font-bold text-white"
                           onClick={resetJumpElement}
                           type="button"
                         >
@@ -489,7 +494,7 @@ function App() {
                     {selectedElement.category === 'SPIN' && (
                       <button
                         aria-pressed={selectedElement.vMark}
-                        className={`min-h-8 shrink-0 rounded-lg px-3 text-[9px] font-black ${
+                        className={`min-h-5 shrink-0 rounded px-1 text-[7px] font-black ${
                           selectedElement.vMark ? 'bg-coral text-white' : 'bg-slate-700 text-slate-200'
                         }`}
                         onClick={toggleSelectedSpinV}
@@ -501,7 +506,7 @@ function App() {
                     {selectedElement.category === 'CHOREO' && selectedEntry.segment === 'FS' && (
                       <button
                         aria-pressed={selectedElement.code === 'ChSp1'}
-                        className={`min-h-8 shrink-0 rounded-lg px-3 text-[9px] font-black ${
+                        className={`min-h-5 shrink-0 rounded px-1 text-[7px] font-black ${
                           selectedElement.code === 'ChSp1'
                             ? 'bg-indigo-400 text-slate-950'
                             : 'bg-slate-700 text-slate-200'
@@ -516,54 +521,11 @@ function App() {
 
                   {isEditingJump && (
                     <>
-                      <div className="mb-1.5 flex min-w-0 gap-1 overflow-x-auto pb-0.5">
-                        {selectedElement.jumps.map((jump, index) => (
-                          <button
-                            aria-pressed={selectedJumpIndex === index}
-                            className={`min-h-8 shrink-0 rounded-md px-2.5 font-mono text-[9px] font-bold ${
-                              selectedJumpIndex === index ? 'bg-cyan-400 text-slate-950' : 'bg-slate-700 text-slate-200'
-                            }`}
-                            key={`${selectedElement.id}-jump-${index}`}
-                            onClick={() => selectJumpIndex(index)}
-                            type="button"
-                          >
-                            {jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}
-                          </button>
-                        ))}
-                      </div>
-                      {selectedElement.jumps.filter((jump) => jump.type !== 'Eu').length > 1 && (
-                        <div className="mb-1.5 grid grid-cols-2 gap-1">
-                          <button
-                            aria-pressed={selectedElement.jumpElementKind === 'COMBINATION'}
-                            className={`min-h-8 rounded-md px-1 text-[8px] font-bold ${
-                              selectedElement.jumpElementKind === 'COMBINATION'
-                                ? 'bg-violet-400 text-slate-950'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                            onClick={() => chooseJumpElementKind('COMBINATION')}
-                            type="button"
-                          >
-                            コンビネーション
-                          </button>
-                          <button
-                            aria-pressed={selectedElement.jumpElementKind === 'SEQUENCE'}
-                            className={`min-h-8 rounded-md px-1 text-[8px] font-bold ${
-                              selectedElement.jumpElementKind === 'SEQUENCE'
-                                ? 'bg-indigo-400 text-slate-950'
-                                : 'bg-slate-700 text-white'
-                            }`}
-                            onClick={() => chooseJumpElementKind('SEQUENCE')}
-                            type="button"
-                          >
-                            シークエンス
-                          </button>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-6 gap-1">
+                      <div className="grid grid-cols-6 gap-0.5">
                         {jumpRotations.map((rotation) => (
                           <button
                             aria-pressed={editorRotation === rotation}
-                            className={`min-h-8 rounded-md font-mono text-[10px] font-bold ${
+                            className={`min-h-5 rounded font-mono text-[8px] font-bold ${
                               editorRotation === rotation
                                 ? 'bg-cyan-400 text-slate-950'
                                 : 'bg-slate-700 text-white'
@@ -576,11 +538,11 @@ function App() {
                           </button>
                         ))}
                       </div>
-                      <div className="mt-1 grid grid-cols-7 gap-1">
+                      <div className="mt-0.5 grid grid-cols-7 gap-0.5">
                         {jumpTypes.map((type) => (
                           <button
                             aria-pressed={editorType === type}
-                            className={`min-h-8 rounded-md font-mono text-[9px] font-bold ${
+                            className={`min-h-5 rounded font-mono text-[7px] font-bold ${
                               editorType === type ? 'bg-violet-400 text-slate-950' : 'bg-slate-700 text-white'
                             }`}
                             key={type}
@@ -592,12 +554,11 @@ function App() {
                         ))}
                         <button
                           aria-pressed={editorType === 'Eu'}
-                          className={`min-h-8 rounded-md font-mono text-[9px] font-bold ${
+                          className={`min-h-5 rounded font-mono text-[7px] font-bold ${
                             editorType === 'Eu'
                               ? 'bg-indigo-400 text-slate-950'
-                              : canInsertEuler ? 'bg-slate-700 text-white' : 'bg-slate-800 text-slate-500'
+                              : 'bg-slate-700 text-white'
                           }`}
-                          disabled={!canInsertEuler}
                           onClick={selectEuler}
                           type="button"
                         >
@@ -605,9 +566,6 @@ function App() {
                         </button>
                       </div>
                     </>
-                  )}
-                  {selectedElement.category === 'SPIN' && (
-                    <p className="mb-0 text-[8px] text-slate-300">V表記を切り替えます。</p>
                   )}
                   {editorError && <p className="mb-0 mt-1 text-[9px] font-bold text-rose-300" role="alert">{editorError}</p>}
                 </div>
@@ -864,7 +822,7 @@ function ScoreMetric({ label, value, highlight = false }: { label: string; value
   return (
     <div className="min-w-0 px-1">
       <span className="block truncate font-mono text-[8px] tracking-wider text-slate-400">{label}</span>
-      <strong className={`mt-1 block truncate font-mono text-[11px] font-bold sm:text-sm ${highlight ? 'text-amber-300' : 'text-white'}`}>
+      <strong className={`block truncate font-mono text-[10px] font-bold sm:text-sm ${highlight ? 'text-amber-300' : 'text-white'}`}>
         {value}
       </strong>
     </div>
