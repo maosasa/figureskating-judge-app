@@ -1,89 +1,164 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function pairedScore(entryId, scoreId, total, tes, pcs) {
-      let scorePath = /databases/$(database)/documents/scores/$(scoreId);
-      return scoreId is string
-        && existsAfter(scorePath)
-        && getAfter(scorePath).data.uid == request.auth.uid
-        && getAfter(scorePath).data.entryId == entryId
-        && getAfter(scorePath).data.total == total
-        && getAfter(scorePath).data.tes == tes
-        && getAfter(scorePath).data.pcs == pcs;
+    function scorePath(scoreId) {
+      return /databases/$(database)/documents/scores/$(scoreId);
+    }
+
+    function scoreAfter(scoreId, entryId) {
+      let path = scorePath(scoreId);
+      return existsAfter(path)
+        && getAfter(path).data.uid == request.auth.uid
+        && getAfter(path).data.entryId == entryId
+        && getAfter(path).data.programId == entryId;
+    }
+
+    function closeEnough(actual, expected) {
+      return actual >= expected - 0.005
+        && actual <= expected + 0.005;
+    }
+
+    function validScore(scoreId, data) {
+      return data.keys().hasOnly([
+          'uid', 'programId', 'entryId', 'category', 'segment', 'elements',
+          'pcsValues', 'deductions', 'deductionExtra', 'total', 'tes', 'pcs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'uid', 'programId', 'entryId', 'category', 'segment', 'elements',
+          'pcsValues', 'deductions', 'deductionExtra', 'total', 'tes', 'pcs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == request.auth.uid
+        && data.entryId is string
+        && data.programId == data.entryId
+        && scoreId == request.auth.uid + '_' + data.entryId
+        && data.category is string
+        && data.segment is string
+        && data.elements is list
+        && data.pcsValues is map
+        && data.pcsValues.keys().hasOnly(['co', 'pr', 'ss'])
+        && data.pcsValues.keys().hasAll(['co', 'pr', 'ss'])
+        && data.pcsValues.co is number
+        && data.pcsValues.co >= 0.25
+        && data.pcsValues.co <= 10
+        && data.pcsValues.pr is number
+        && data.pcsValues.pr >= 0.25
+        && data.pcsValues.pr <= 10
+        && data.pcsValues.ss is number
+        && data.pcsValues.ss >= 0.25
+        && data.pcsValues.ss <= 10
+        && data.deductions is number
+        && data.deductions >= 0
+        && data.deductionExtra is int
+        && data.deductionExtra >= 0
+        && data.deductionExtra <= 3
+        && data.total is number
+        && data.total >= 0
+        && data.total <= 400
+        && data.tes is number
+        && data.tes >= 0
+        && data.tes <= 400
+        && data.pcs is number
+        && data.pcs >= 0
+        && data.pcs <= 400;
+    }
+
+    function validStatsShape(entryId, data) {
+      return data.keys().hasOnly([
+          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
+          'updatedAt', 'lastScoreId'
+        ])
+        && data.keys().hasAll([
+          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
+          'updatedAt', 'lastScoreId'
+        ])
+        && data.entryId == entryId
+        && data.sampleCount is int
+        && data.sampleCount >= 1
+        && data.totalSum is number
+        && data.totalSum >= 0
+        && data.totalSum <= data.sampleCount * 400
+        && data.tesSum is number
+        && data.tesSum >= 0
+        && data.tesSum <= data.sampleCount * 400
+        && data.pcsSum is number
+        && data.pcsSum >= 0
+        && data.pcsSum <= data.sampleCount * 400
+        && data.lastScoreId is string
+        && data.updatedAt == request.time;
+    }
+
+    function isFirstSubmission(entryId, scoreId, data) {
+      let path = scorePath(scoreId);
+      let score = getAfter(path).data;
+      return !exists(path)
+        && data.sampleCount == 1
+        && closeEnough(data.totalSum, score.total)
+        && closeEnough(data.tesSum, score.tes)
+        && closeEnough(data.pcsSum, score.pcs)
+        && scoreAfter(scoreId, entryId);
+    }
+
+    function isNewVote(entryId, scoreId, data) {
+      let path = scorePath(scoreId);
+      let score = getAfter(path).data;
+      return !exists(path)
+        && data.sampleCount == resource.data.sampleCount + 1
+        && closeEnough(data.totalSum - resource.data.totalSum, score.total)
+        && closeEnough(data.tesSum - resource.data.tesSum, score.tes)
+        && closeEnough(data.pcsSum - resource.data.pcsSum, score.pcs)
+        && scoreAfter(scoreId, entryId);
+    }
+
+    function isResubmission(entryId, scoreId, data) {
+      let path = scorePath(scoreId);
+      let previousScore = get(path).data;
+      let nextScore = getAfter(path).data;
+      return exists(path)
+        && previousScore.uid == request.auth.uid
+        && previousScore.entryId == entryId
+        && data.sampleCount == resource.data.sampleCount
+        && closeEnough(data.totalSum - resource.data.totalSum, nextScore.total - previousScore.total)
+        && closeEnough(data.tesSum - resource.data.tesSum, nextScore.tes - previousScore.tes)
+        && closeEnough(data.pcsSum - resource.data.pcsSum, nextScore.pcs - previousScore.pcs)
+        && scoreAfter(scoreId, entryId);
     }
 
     match /scores/{scoreId} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly([
-          'entryId', 'category', 'segment', 'total', 'tes', 'pcs',
-          'deductions', 'elements', 'uid', 'createdAt'
-        ])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.total is number
-        && request.resource.data.total >= 0
-        && request.resource.data.total <= 400
-        && request.resource.data.tes is number
-        && request.resource.data.tes >= 0
-        && request.resource.data.tes <= 400
-        && request.resource.data.pcs is number
-        && request.resource.data.pcs >= 0
-        && request.resource.data.pcs <= 400
-        && request.resource.data.deductions is number
-        && request.resource.data.deductions >= 0
-        && request.resource.data.elements is list
-        && request.resource.data.createdAt == request.time;
+      allow get: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow list: if false;
 
-      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && validScore(scoreId, request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && resource.data.uid == request.auth.uid
+        && validScore(scoreId, request.resource.data)
+        && request.resource.data.entryId == resource.data.entryId
+        && request.resource.data.programId == resource.data.programId
+        && request.resource.data.category == resource.data.category
+        && request.resource.data.segment == resource.data.segment
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
     }
 
     match /stats_summary/{entryId} {
       allow read: if true;
 
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly([
-          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
-          'updatedAt', 'lastScoreId'
-        ])
-        && request.resource.data.entryId == entryId
-        && request.resource.data.sampleCount == 1
-        && request.resource.data.totalSum is number
-        && request.resource.data.totalSum >= 0
-        && request.resource.data.totalSum <= 400
-        && request.resource.data.tesSum is number
-        && request.resource.data.tesSum >= 0
-        && request.resource.data.tesSum <= 400
-        && request.resource.data.pcsSum is number
-        && request.resource.data.pcsSum >= 0
-        && request.resource.data.pcsSum <= 400
-        && request.resource.data.updatedAt == request.time
-        && pairedScore(
-          entryId,
-          request.resource.data.lastScoreId,
-          request.resource.data.totalSum,
-          request.resource.data.tesSum,
-          request.resource.data.pcsSum
-        );
+        && validStatsShape(entryId, request.resource.data)
+        && isFirstSubmission(entryId, request.resource.data.lastScoreId, request.resource.data);
 
       allow update: if request.auth != null
-        && request.resource.data.keys().hasOnly([
-          'entryId', 'sampleCount', 'totalSum', 'tesSum', 'pcsSum',
-          'updatedAt', 'lastScoreId'
-        ])
-        && request.resource.data.entryId == entryId
-        && request.resource.data.sampleCount == resource.data.sampleCount + 1
-        && request.resource.data.totalSum - resource.data.totalSum >= 0
-        && request.resource.data.totalSum - resource.data.totalSum <= 400
-        && request.resource.data.tesSum - resource.data.tesSum >= 0
-        && request.resource.data.tesSum - resource.data.tesSum <= 400
-        && request.resource.data.pcsSum - resource.data.pcsSum >= 0
-        && request.resource.data.pcsSum - resource.data.pcsSum <= 400
-        && request.resource.data.updatedAt == request.time
-        && pairedScore(
-          entryId,
-          request.resource.data.lastScoreId,
-          request.resource.data.totalSum - resource.data.totalSum,
-          request.resource.data.tesSum - resource.data.tesSum,
-          request.resource.data.pcsSum - resource.data.pcsSum
+        && validStatsShape(entryId, request.resource.data)
+        && (
+          isNewVote(entryId, request.resource.data.lastScoreId, request.resource.data)
+          || isResubmission(entryId, request.resource.data.lastScoreId, request.resource.data)
         );
 
       allow delete: if false;

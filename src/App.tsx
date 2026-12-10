@@ -21,9 +21,25 @@ import {
   getRepeatReducedSoloElementIds,
 } from './lib/scoringEngine'
 import { ensureAnonymousAuth, isFirebaseConfigured } from './lib/firebase'
-import { submitScoreWithStats } from './lib/scoreRepository'
+import {
+  createSavedProgramScore,
+  getSavedProgramScore,
+  readSavedProgramScoreFromLocal,
+  submitScoreWithStats,
+  writeSavedProgramScoreToLocal,
+  type SavedProgramScore,
+} from './lib/scoreRepository'
+import { getScoreRevisionKey } from './lib/scoreRevision'
 import type { CompetitionCategory, CompetitionEntry, Segment } from './types/competition'
-import type { JumpType, PcsComponent, PcsValues, ScoredElement } from './types/scoring'
+import type {
+  JumpEdgeCall,
+  JumpRotationCall,
+  JumpType,
+  PcsComponent,
+  PcsValues,
+  JumpPart,
+  ScoredElement,
+} from './types/scoring'
 
 const categoryOptions: { value: CompetitionCategory; label: string }[] = [
   { value: 'MEN', label: 'MEN' },
@@ -101,6 +117,11 @@ function formatGoe(value: number): string {
   return value > 0 ? `+${value}` : `${value}`
 }
 
+function formatJumpPartCode(jump: JumpPart): string {
+  if (jump.type === 'Eu') return 'Eu'
+  return `${jump.rotations}${jump.type}${jump.calls?.edge ?? ''}${jump.calls?.rotation ?? ''}`
+}
+
 function formatScheduleDate(entry: CompetitionEntry): string {
   const date = new Intl.DateTimeFormat('ja-JP', {
     timeZone: 'Asia/Tokyo',
@@ -170,7 +191,13 @@ export function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [savedPrograms, setSavedPrograms] = useState<Record<string, SavedProgramScore>>({})
+  const [isLoadingSavedScore, setIsLoadingSavedScore] = useState(false)
+  const [savedLoadError, setSavedLoadError] = useState<string | null>(null)
+  const [submissionWarning, setSubmissionWarning] = useState<string | null>(null)
   const submissionLockRef = useRef(false)
+  const savedLoadRequestRef = useRef(0)
+  const scoreEditRevisionRef = useRef(0)
 
   const visibleEntries = useMemo(
     () =>
@@ -191,6 +218,19 @@ export function App() {
 
   const selectedElement =
     elements.find((element) => element.id === selectedElementId) ?? elements[0] ?? null
+  const selectedJump = selectedElement?.category === 'JUMP'
+    ? selectedElement.jumps[selectedJumpIndex] ?? null
+    : null
+  const savedScore = savedPrograms[selectedEntry.id] ?? null
+  const isDirty = !savedScore || getScoreRevisionKey(
+    elements,
+    pcs,
+    deductionExtra,
+  ) !== getScoreRevisionKey(
+    savedScore.elements,
+    savedScore.pcsValues,
+    savedScore.deductionExtra,
+  )
 
   const fallCount = elements.filter((element) => element.isFall).length
   const deductions = fallCount + deductionExtra
@@ -217,6 +257,108 @@ export function App() {
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev))
     }, 2400)
+  }
+
+  function applySavedProgramScore(
+    saved: SavedProgramScore,
+    requestId: number,
+  ) {
+    if (requestId !== savedLoadRequestRef.current) return
+    setSavedPrograms((current) => ({ ...current, [saved.entryId]: saved }))
+    if (scoreEditRevisionRef.current !== 0) return
+
+    setElements(saved.elements)
+    setSelectedElementId(saved.elements[0]?.id ?? '')
+    const jumpIndex = getInitialJumpIndex(saved.elements[0])
+    setSelectedJumpIndex(jumpIndex)
+    setEditorRotation(saved.elements[0]?.jumps[jumpIndex]?.rotations ?? null)
+    setEditorType(saved.elements[0]?.jumps[jumpIndex]?.type ?? null)
+    setPcs(saved.pcsValues)
+    setDeductionExtra(saved.deductionExtra)
+  }
+
+  async function restoreSavedProgramScore(
+    entry: CompetitionEntry,
+    requestId: number,
+  ) {
+    setIsLoadingSavedScore(true)
+    setSavedLoadError(null)
+    setSubmissionWarning(null)
+    let uid = 'local'
+    let localSaved: SavedProgramScore | null = null
+    let localError: string | null = null
+    let remoteError: string | null = null
+
+    try {
+      if (isFirebaseConfigured) {
+        uid = (await ensureAnonymousAuth()).uid
+      }
+      if (requestId !== savedLoadRequestRef.current) return
+
+      try {
+        localSaved = readSavedProgramScoreFromLocal(uid, entry)
+        if (localSaved) applySavedProgramScore(localSaved, requestId)
+      } catch (cause) {
+        localError = cause instanceof Error ? cause.message : String(cause)
+      }
+
+      if (isFirebaseConfigured) {
+        try {
+          const remoteSaved = await getSavedProgramScore(entry, uid)
+          if (requestId !== savedLoadRequestRef.current) return
+          if (remoteSaved) {
+            applySavedProgramScore(remoteSaved, requestId)
+            try {
+              writeSavedProgramScoreToLocal(remoteSaved)
+            } catch (cause) {
+              setSubmissionWarning(
+                `Firestoreの保存内容は復元しましたが、端末への保存に失敗しました: ${
+                  cause instanceof Error ? cause.message : String(cause)
+                }`,
+              )
+            }
+          } else if (!localSaved) {
+            setSavedPrograms((current) => {
+              const next = { ...current }
+              delete next[entry.id]
+              return next
+            })
+          }
+        } catch (cause) {
+          remoteError = cause instanceof Error ? cause.message : String(cause)
+        }
+      } else if (!localSaved) {
+        setSavedPrograms((current) => {
+          const next = { ...current }
+          delete next[entry.id]
+          return next
+        })
+      }
+
+      if (requestId !== savedLoadRequestRef.current) return
+      if (localError && (remoteError || !isFirebaseConfigured)) {
+        setSavedLoadError(`端末内の保存済みスコアを確認できません: ${localError}`)
+      } else if (remoteError && !localSaved) {
+        setSavedLoadError(`Firestoreの保存済みスコアを確認できません: ${remoteError}`)
+      } else if (localError || remoteError) {
+        setSubmissionWarning(
+          `保存済みスコアの一部を確認できませんでした: ${[localError, remoteError].filter(Boolean).join(' / ')}`,
+        )
+      }
+    } catch (cause) {
+      if (requestId === savedLoadRequestRef.current) {
+        setSavedLoadError(
+          `保存済みスコアを確認できません: ${cause instanceof Error ? cause.message : String(cause)}`,
+        )
+      }
+    } finally {
+      if (requestId === savedLoadRequestRef.current) setIsLoadingSavedScore(false)
+    }
+  }
+
+  function retrySavedScoreLoad() {
+    const requestId = ++savedLoadRequestRef.current
+    void restoreSavedProgramScore(selectedEntry, requestId)
   }
 
   function scrollToTes() {
@@ -266,6 +408,8 @@ export function App() {
   }
   
   function startJudging(entry: CompetitionEntry) {
+    const requestId = ++savedLoadRequestRef.current
+    scoreEditRevisionRef.current = 0
     const plannedElements = createScoredElements(entry)
     setSelectedEntry(entry)
     setElements(plannedElements)
@@ -277,8 +421,12 @@ export function App() {
     setEditorError('')
     setPcs(getDefaultPcs(entry.division))
     setDeductionExtra(0)
+    setSubmitError(null)
+    setSavedLoadError(null)
+    setSubmissionWarning(null)
     setActiveSection('TES')
     setScreen('judge')
+    void restoreSavedProgramScore(entry, requestId)
     requestAnimationFrame(() => {
       scrollContainerRef.current?.scrollTo({ top: 0 })
     })
@@ -317,6 +465,7 @@ export function App() {
     if (nextSkater) {
       startJudging(nextSkater)
     } else {
+      savedLoadRequestRef.current += 1
       setScreen('lobby')
     }
   }
@@ -347,6 +496,7 @@ export function App() {
   }
 
   function updateElement(updated: ScoredElement) {
+    scoreEditRevisionRef.current += 1
     setElements((current) =>
       current.map((element) => (element.id === updated.id ? updated : element)),
     )
@@ -386,6 +536,17 @@ export function App() {
     }
   }
 
+  function getCompatibleJumpCalls(
+    type: Exclude<JumpType, 'Eu'>,
+    calls: ScoredElement['jumps'][number]['calls'],
+  ): ScoredElement['jumps'][number]['calls'] {
+    const compatible = {
+      ...(calls?.rotation ? { rotation: calls.rotation } : {}),
+      ...(calls?.edge && (type === 'Lz' || type === 'F') ? { edge: calls.edge } : {}),
+    }
+    return Object.keys(compatible).length > 0 ? compatible : undefined
+  }
+
   function selectRotation(rotation: number) {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
     setEditorError('')
@@ -398,7 +559,11 @@ export function App() {
     }
     setEditorRotation(rotation)
     if (editorType && editorType !== 'Eu') {
-      commitJumpEdit(createJumpPart(rotation, editorType))
+      commitJumpEdit(createJumpPart(
+        rotation,
+        editorType,
+        getCompatibleJumpCalls(editorType, selectedElement.jumps[selectedJumpIndex]?.calls),
+      ))
     } else {
       setEditorType(null)
     }
@@ -409,7 +574,52 @@ export function App() {
     setEditorError('')
     setEditorType(type)
     if (editorRotation !== null) {
-      commitJumpEdit(createJumpPart(editorRotation, type))
+      commitJumpEdit(createJumpPart(
+        editorRotation,
+        type,
+        getCompatibleJumpCalls(type, selectedElement.jumps[selectedJumpIndex]?.calls),
+      ))
+    }
+  }
+
+  function toggleJumpCall(
+    action:
+      | { group: 'edge'; call: JumpEdgeCall }
+      | { group: 'rotation'; call: JumpRotationCall },
+  ) {
+    if (
+      !selectedElement
+      || selectedElement.category !== 'JUMP'
+      || !selectedJump
+      || selectedJump.type === 'Eu'
+      || selectedJump.rotations === null
+    ) {
+      return
+    }
+    try {
+      const currentCalls = selectedJump.calls
+      const edge = action.group === 'edge'
+        ? currentCalls?.edge === action.call ? undefined : action.call
+        : currentCalls?.edge
+      const rotation = action.group === 'rotation'
+        ? currentCalls?.rotation === action.call ? undefined : action.call
+        : currentCalls?.rotation
+      const calls = {
+        ...(edge ? { edge } : {}),
+        ...(rotation ? { rotation } : {}),
+      }
+      updateElement(replaceJumpAt(
+        selectedElement,
+        selectedJumpIndex,
+        createJumpPart(
+          selectedJump.rotations,
+          selectedJump.type,
+          Object.keys(calls).length > 0 ? calls : undefined,
+        ),
+      ))
+      setEditorError('')
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : 'コールを反映できませんでした。')
     }
   }
 
@@ -509,12 +719,14 @@ export function App() {
   }
 
   function updateGoe(elementId: string, goeGrade: number) {
+    scoreEditRevisionRef.current += 1
     setElements((current) =>
       current.map((element) => (element.id === elementId ? { ...element, goeGrade } : element)),
     )
   }
 
   function toggleFall(elementId: string) {
+    scoreEditRevisionRef.current += 1
     setElements((current) =>
       current.map((element) =>
         element.id === elementId
@@ -529,10 +741,21 @@ export function App() {
   }
 
   function adjustPcs(component: PcsComponent, delta: number) {
+    scoreEditRevisionRef.current += 1
     setPcs((current) => {
       const next = Math.min(10, Math.max(0.25, +(current[component] + delta).toFixed(2)))
       return { ...current, [component]: next }
     })
+  }
+
+  function setPcsValue(component: PcsComponent, value: number) {
+    scoreEditRevisionRef.current += 1
+    setPcs((current) => ({ ...current, [component]: value }))
+  }
+
+  function setExtraDeduction(value: number) {
+    scoreEditRevisionRef.current += 1
+    setDeductionExtra(value)
   }
 
   function handleShareScore() {
@@ -544,16 +767,48 @@ export function App() {
   }
 
   async function handleSubmitScore() {
+    if (isLoadingSavedScore || savedLoadError) return
+    if (savedScore && !isDirty) {
+      refreshStats()
+      setScreen('result')
+      return
+    }
     if (submissionLockRef.current) return
     submissionLockRef.current = true
     setIsSubmitting(true)
     setSubmitError(null)
+    setSubmissionWarning(null)
 
     try {
+      const uid = isFirebaseConfigured
+        ? (await ensureAnonymousAuth()).uid
+        : 'local'
+      const input = {
+        uid,
+        entry: selectedEntry,
+        score,
+        elements,
+        pcsValues: pcs,
+        deductionExtra,
+      }
+      const saved = isFirebaseConfigured
+        ? await submitScoreWithStats(input)
+        : createSavedProgramScore(input)
+
+      setSavedPrograms((current) => ({ ...current, [selectedEntry.id]: saved }))
       if (isFirebaseConfigured) {
-        await ensureAnonymousAuth()
-        await submitScoreWithStats({ entry: selectedEntry, score, elements })
+        try {
+          writeSavedProgramScoreToLocal(saved)
+        } catch (cause) {
+          setSubmissionWarning(
+            `Firestoreへの保存は完了しましたが、端末への保存に失敗しました: ${
+              cause instanceof Error ? cause.message : String(cause)
+            }`,
+          )
+        }
         refreshStats()
+      } else {
+        writeSavedProgramScoreToLocal(saved)
       }
       setScreen('result')
     } catch (cause) {
@@ -745,6 +1000,11 @@ export function App() {
                   <span className="shrink-0 text-[9px] bg-brandOrange text-white px-1.5 py-0.5 rounded-full">
                     {selectedEntry.segment}
                   </span>
+                  {savedScore && (
+                    <span className="shrink-0 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black text-white">
+                      採点済
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center justify-center gap-1 text-[9px] font-bold text-slate-300 mt-0.5 sm:gap-2 sm:text-[10px]">
                   <span>
@@ -782,6 +1042,29 @@ export function App() {
                 <i className="fa-solid fa-rotate-right" />
               </button>
             </div>
+
+            {isLoadingSavedScore && (
+              <p className="rounded-xl bg-slate-800 px-3 py-1.5 text-center text-[10px] font-bold text-sky-200">
+                保存済みの採点内容を確認中…
+              </p>
+            )}
+            {savedLoadError && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-rose-950 px-3 py-2 text-[10px] font-bold text-rose-200" role="alert">
+                <span className="min-w-0">{savedLoadError}</span>
+                <button
+                  type="button"
+                  onClick={retrySavedScoreLoad}
+                  className="shrink-0 rounded-lg bg-rose-800 px-2 py-1 text-white"
+                >
+                  再確認
+                </button>
+              </div>
+            )}
+            {submissionWarning && (
+              <p className="rounded-xl bg-amber-950 px-3 py-1.5 text-[10px] font-bold text-amber-200" role="status">
+                {submissionWarning}
+              </p>
+            )}
 
             <div className="hidden lg:grid lg:grid-cols-2 lg:gap-2">
               <div className="col-span-2 rounded-xl bg-slate-800 px-3 py-2">
@@ -880,7 +1163,7 @@ export function App() {
                                   : 'bg-slate-700 text-white'
                               }`}
                             >
-                              {jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`}
+                              {formatJumpPartCode(jump)}
                             </button>
                           </Fragment>
                         ))}
@@ -1020,6 +1303,55 @@ export function App() {
                         Eu
                       </button>
                     </div>
+
+                    {selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="min-w-0 rounded-xl bg-slate-900/70 p-1.5">
+                          <div className="mb-1 text-[9px] font-bold text-slate-400">回転不足</div>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(['q', '<', '<<'] as const).map((call) => (
+                              <button
+                                key={call}
+                                type="button"
+                                aria-pressed={selectedJump.calls?.rotation === call}
+                                onClick={() => toggleJumpCall({ group: 'rotation', call })}
+                                className={`game-btn min-w-0 rounded-lg py-1.5 text-xs font-extrabold ${
+                                  selectedJump.calls?.rotation === call
+                                    ? 'bg-brandOrange text-white shadow-btn-orange'
+                                    : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+                                }`}
+                              >
+                                {call}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <div className="min-w-0 rounded-xl bg-slate-900/70 p-1.5">
+                          <div className="mb-1 text-[9px] font-bold text-slate-400">エッジ</div>
+                          <div className="grid grid-cols-2 gap-1">
+                            {(['!', 'e'] as const).map((call) => {
+                              const disabled = selectedJump.type !== 'Lz' && selectedJump.type !== 'F'
+                              return (
+                                <button
+                                  key={call}
+                                  type="button"
+                                  aria-pressed={selectedJump.calls?.edge === call}
+                                  disabled={disabled}
+                                  onClick={() => toggleJumpCall({ group: 'edge', call })}
+                                  className={`game-btn min-w-0 rounded-lg py-1.5 text-xs font-extrabold disabled:cursor-not-allowed disabled:opacity-35 ${
+                                    selectedJump.calls?.edge === call
+                                      ? 'bg-brandMagenta text-white shadow-btn-magenta'
+                                      : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+                                  }`}
+                                >
+                                  {call}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1287,9 +1619,7 @@ export function App() {
                       max={10}
                       step={0.25}
                       value={pcs[item.key]}
-                      onChange={(e) =>
-                        setPcs((prev) => ({ ...prev, [item.key]: parseFloat(e.target.value) }))
-                      }
+                      onChange={(e) => setPcsValue(item.key, parseFloat(e.target.value))}
                       className="game-slider w-full"
                     />
                   </div>
@@ -1315,7 +1645,7 @@ export function App() {
                     <button
                       key={extra}
                       type="button"
-                      onClick={() => setDeductionExtra(extra)}
+                      onClick={() => setExtraDeduction(extra)}
                       className={`game-btn py-2.5 rounded-xl font-extrabold text-xs ${
                         deductionExtra === extra
                           ? 'bg-slate-800 text-white shadow-sm'
@@ -1341,11 +1671,21 @@ export function App() {
             <button
               type="button"
               onClick={handleSubmitScore}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoadingSavedScore || Boolean(savedLoadError)}
               className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide disabled:cursor-wait disabled:opacity-70"
             >
-              <i className={`fa-solid ${isSubmitting ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
-              {isSubmitting ? '採点を保存中…' : '採点を確定して結果・統計を見る！'}
+              <i className={`fa-solid ${isSubmitting || isLoadingSavedScore ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
+              {isSubmitting
+                ? '採点を保存中…'
+                : isLoadingSavedScore
+                  ? '保存内容を確認中…'
+                  : savedLoadError
+                    ? '保存内容を再確認してください'
+                    : savedScore && !isDirty
+                      ? '採点結果・統計を見る'
+                      : savedScore
+                        ? '採点内容を更新して再送信！'
+                        : '採点を確定して結果・統計を見る！'}
             </button>
           </div>
         </div>
@@ -1367,6 +1707,11 @@ export function App() {
           </header>
 
           <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full">
+            {submissionWarning && (
+              <p className="rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-800 lg:col-span-2" role="status">
+                {submissionWarning}
+              </p>
+            )}
             {/* スコアカード */}
             <div className="bg-white rounded-3xl p-4 shadow-game-lg border-2 border-amber-200 lg:h-fit">
               <div className="text-center pb-3 border-b border-dashed border-slate-200">

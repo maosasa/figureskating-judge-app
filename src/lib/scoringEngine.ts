@@ -8,6 +8,7 @@ import type {
   ScoredElement,
   SovEntry,
 } from '../types/scoring'
+import { getJumpCallValues } from '../utils/sov'
 import { formatJumpSequence, parseElementCode } from './elementParser'
 
 function roundToTwo(value: number): number {
@@ -37,14 +38,11 @@ function getBaseAndGoeFactor(
     if (parsed.jumps.length === 0 || parsed.jumps[0].rotations === 0) {
       return { baseValue: 0, goeFactor: 0 }
     }
-    const jumpRows = parsed.jumps.map((jump) => {
-      const jumpCode = jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`
-      return requireSov(jumpCode, sov)
-    })
-    const rawBaseValue = jumpRows.reduce((total, row) => total + row.base_value, 0)
+    const jumpValues = parsed.jumps.map((jump) => getJumpCallValues(jump, sov))
+    const rawBaseValue = jumpValues.reduce((total, value) => total + value.baseValue, 0)
     return {
       baseValue: roundToTwo(isSecondHalf ? rawBaseValue * 1.1 : rawBaseValue),
-      goeFactor: Math.max(...jumpRows.map((row) => row.goe_factor)),
+      goeFactor: Math.max(...jumpValues.map((value) => value.goeFactor)),
     }
   }
 

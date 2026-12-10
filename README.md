@@ -8,12 +8,13 @@
 
 - 4つの実大会カテゴリ（JUNIOR MEN、JUNIOR WOMEN、MEN、WOMEN）のSP/FS、計48演技を収録
 - 架空選手6名のFSを収録した操作体験用のOPENカテゴリ
-- ジャンプ・コンビネーション等の編集、GOE、PCS、減点の即時計算
-- 採点確定時に匿名認証を行い、Firestoreへ採点記録とエントリー別集計値を保存
+- ジャンプ・コンビネーション等の編集、回転不足・エッジコール、GOE、PCS、減点の即時計算
+- 採点確定時に匿名認証を行い、UIDとプログラム単位で採点明細をFirestoreと端末内へ保存
+- 採点済みプログラムを選ぶと前回の内容を復元し、変更がなければ再閲覧、変更時は上書き再送信
 - 結果画面でFirestoreの投票数と平均スコアを表示
-- Firebase設定がないローカル環境ではモック統計を表示（採点結果は保存されません）
+- Firebase設定がないローカル環境ではモック統計を表示し、採点明細は同じブラウザーの端末内ストレージに保存
 
-Firestoreの個別採点記録は公開読み取りできず、集計値は読み取り可能です。集計はCloud Functionsではなくクライアントから書き込む方式です。ルールによる入力制限はありますが、不正防止や集計値の完全性を保証するものではありません。
+Firestoreの個別採点記録は公開読み取りできず、認証ユーザーは自分のプログラム別記録のみ再取得・更新できます。集計値は読み取り可能で、初回送信では投票数を加算し、再送信ではスコア差分のみを反映します。集計はCloud Functionsではなくクライアントから書き込む方式です。Firestoreルールで更新を対応する個人記録に紐付けますが、不正防止や集計値の完全性を保証するものではありません。
 
 ## 開発
 
@@ -30,7 +31,7 @@ npm run dev
 cp .env.example .env.local
 ```
 
-Firebase環境変数が未設定の場合はモック統計に切り替わります。Firebaseが設定されている状態で接続や読み込みに失敗した場合はエラーを表示し、モックデータには切り替えません。.env.localやサービスアカウント情報はGitへ登録しないでください。
+Firebase環境変数が未設定の場合はモック統計に切り替わり、採点明細は`local`プロファイルとして端末内に保存されます。Firebaseが設定されている状態で接続や読み込みに失敗した場合はエラーを表示し、モックデータには切り替えません。.env.localやサービスアカウント情報はGitへ登録しないでください。
 
 ```sh
 npm run lint
@@ -64,8 +65,9 @@ firebase deploy --only firestore:rules --project figureskating-judge-app
 - `src/data/demo_open_entries.json`: 架空選手によるOPENカテゴリの体験データ
 - `src/data/sov_master.json`: 要素の基礎点・GOE係数マスター
 - `src/lib/scoringEngine.ts`: 要素点、TES、PCS、プログラムスコアの計算
+- `src/utils/sov.ts`: ジャンプの回転不足・エッジコール別基礎点とGOE幅
 - `src/lib/firebase.ts`: Firebase初期化と匿名認証
-- `src/lib/scoreRepository.ts`: 採点記録の保存とFirestore集計値の取得
+- `src/lib/scoreRepository.ts`: 採点明細の保存・復元、差分集計更新とFirestore集計値の取得
 - `src/hooks/useAggregatedStats.ts`: Firestoreまたはローカルモック統計の取得
 - `src/lib/elementParser.ts`: 要素コード解析とジャンプ編集
 - `src/types/competition.ts`、`src/types/scoring.ts`: 共通ドメイン型

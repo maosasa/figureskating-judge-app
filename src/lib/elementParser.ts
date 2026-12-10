@@ -2,7 +2,9 @@ import { sovByCode } from '../data/masterData'
 import type { CompetitionEntry, ElementCategory, PlannedElement } from '../types/competition'
 import type {
   JumpElementKind,
+  JumpEdgeCall,
   JumpPart,
+  JumpRotationCall,
   JumpType,
   ScoredElement,
   SovEntry,
@@ -13,7 +15,7 @@ export const JUMP_ROTATIONS = [0, 1, 2, 3, 4, 5] as const
 export const MAX_JUMP_PARTS = 4
 const MAX_LISTED_JUMPS = 3
 
-const jumpPartPattern = /^(0|[1-5])(A|S|T|Lo|F|Lz)$/
+const jumpPartPattern = /^(0|[1-5])(A|S|T|Lo|F|Lz)(!|e)?(<<|<|q)?$/
 const nonJumpPattern = /^([A-Za-z]+)(B|[1-4])(V?)$/
 
 function assertRotation(value: number): void {
@@ -24,12 +26,37 @@ function assertRotation(value: number): void {
 
 function assertJumpPart(jump: JumpPart): void {
   if (jump.type === 'Eu') {
-    if (jump.rotations !== null) throw new Error('オイラー（Eu）に回転数は指定できません。')
+    if (jump.rotations !== null || jump.calls) {
+      throw new Error('オイラー（Eu）に回転数やコールは指定できません。')
+    }
     return
   }
   if (!JUMP_TYPES.includes(jump.type)) throw new Error(`未対応のジャンプ種別です: ${jump.type}`)
   if (jump.rotations === null) throw new Error(`${jump.type}には回転数が必要です。`)
   assertRotation(jump.rotations)
+  if (jump.calls && (jump.rotations === 0 || !Object.keys(jump.calls).length)) {
+    throw new Error('0回転のジャンプや空のコールは指定できません。')
+  }
+  if (
+    jump.calls?.edge !== undefined
+    && jump.calls.edge !== '!'
+    && jump.calls.edge !== 'e'
+  ) {
+    throw new Error(`未対応のエッジコールです: ${jump.calls.edge}`)
+  }
+  if (
+    jump.calls?.rotation !== undefined
+    && !['q', '<', '<<'].includes(jump.calls.rotation)
+  ) {
+    throw new Error(`未対応の回転不足コールです: ${jump.calls.rotation}`)
+  }
+  if (
+    jump.calls?.edge !== undefined
+    && jump.type !== 'Lz'
+    && jump.type !== 'F'
+  ) {
+    throw new Error('エッジコールはLzまたはFにのみ指定できます。')
+  }
 }
 
 function validateJumpSequence(jumps: JumpPart[]): void {
@@ -54,10 +81,20 @@ function validateJumpSequence(jumps: JumpPart[]): void {
   }
 }
 
-export function createJumpPart(rotations: number, type: Exclude<JumpType, 'Eu'>): JumpPart {
+export function createJumpPart(
+  rotations: number,
+  type: Exclude<JumpType, 'Eu'>,
+  calls?: JumpPart['calls'],
+): JumpPart {
   assertRotation(rotations)
   if (!JUMP_TYPES.includes(type)) throw new Error(`未対応のジャンプ種別です: ${type}`)
-  return { rotations, type }
+  const jump: JumpPart = {
+    rotations,
+    type,
+    ...(calls && Object.keys(calls).length > 0 ? { calls: { ...calls } } : {}),
+  }
+  assertJumpPart(jump)
+  return jump
 }
 
 export function createEulerJump(): JumpPart {
@@ -69,7 +106,17 @@ export function parseJumpCode(code: string): JumpPart {
 
   const match = jumpPartPattern.exec(code)
   if (!match) throw new Error(`未対応のジャンプコードです: ${code}`)
-  return createJumpPart(Number(match[1]), match[2] as Exclude<JumpType, 'Eu'>)
+  const edgeCall = match[3] as JumpEdgeCall | undefined
+  const rotationCall = match[4] as JumpRotationCall | undefined
+  const calls = {
+    ...(edgeCall ? { edge: edgeCall } : {}),
+    ...(rotationCall ? { rotation: rotationCall } : {}),
+  }
+  return createJumpPart(
+    Number(match[1]),
+    match[2] as Exclude<JumpType, 'Eu'>,
+    Object.keys(calls).length > 0 ? calls : undefined,
+  )
 }
 
 export function parseJumpSequence(code: string): JumpPart[] {
@@ -81,7 +128,10 @@ export function parseJumpSequence(code: string): JumpPart[] {
 export function formatJumpSequence(jumps: JumpPart[]): string {
   validateJumpSequence(jumps)
   if (jumps.length === 0 || jumps[0].rotations === 0) return '0'
-  return jumps.map((jump) => jump.type === 'Eu' ? 'Eu' : `${jump.rotations}${jump.type}`).join('+')
+  return jumps.map((jump) => jump.type === 'Eu'
+    ? 'Eu'
+    : `${jump.rotations}${jump.type}${jump.calls?.edge ?? ''}${jump.calls?.rotation ?? ''}`,
+  ).join('+')
 }
 
 export interface ParsedElementCode {
