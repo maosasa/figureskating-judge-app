@@ -10,11 +10,14 @@ const server = await createServer({
 const [
   { competitionData, sovByCode },
   {
+    completePendingEulerInsertion,
     createScoredElement,
     createScoredElements,
+    createJumpPart,
     formatJumpSequence,
     insertJumpAt,
     parseJumpSequence,
+    replaceJumpAt,
     setJumpElementKind,
   },
   {
@@ -216,6 +219,25 @@ test('Euler is zero-value, inserted between listed jumps, and not a jump count',
   const withEuler = insertJumpAt(threeListed, 2, { rotations: null, type: 'Eu' })
   assert.equal(withEuler.code, '3F+3S+Eu+2A')
   assert.equal(withEuler.jumps.filter((jump) => jump.type !== 'Eu').length, 3)
+})
+
+test('a pending Euler can be completed after adding the next jump', () => {
+  const singleJump = createScoredElement('3F', 1)
+  const completed = completePendingEulerInsertion(
+    singleJump,
+    1,
+    createJumpPart(2, 'T'),
+  )
+  assert.equal(completed.code, '3F+Eu+2T')
+
+  const zeroPlaceholder = createScoredElement('0', 2)
+  const firstJump = replaceJumpAt(zeroPlaceholder, 0, createJumpPart(3, 'F'))
+  const completedFromZero = completePendingEulerInsertion(
+    firstJump,
+    1,
+    createJumpPart(2, 'T'),
+  )
+  assert.equal(completedFromZero.code, '3F+Eu+2T')
 })
 
 test('sequence elements use full jump values and require an Axel after the first jump', () => {

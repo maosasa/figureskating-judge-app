@@ -4,6 +4,7 @@ import { competitionData, sovByCode } from './data/masterData'
 import { useAggregatedStats } from './hooks/useAggregatedStats'
 import {
   addJumpToCombination,
+  completePendingEulerInsertion,
   createEulerJump,
   createJumpPart,
   createScoredElement,
@@ -182,6 +183,7 @@ export function App() {
   const [elements, setElements] = useState<ScoredElement[]>(initialElements)
   const [selectedElementId, setSelectedElementId] = useState<string>(initialElements[0]?.id ?? '')
   const [selectedJumpIndex, setSelectedJumpIndex] = useState<number>(initialJumpIndex)
+  const [pendingEulerAfterJumpCount, setPendingEulerAfterJumpCount] = useState<number | null>(null)
   const [editorRotation, setEditorRotation] = useState<number | null>(
     initialJump?.rotations ?? null,
   )
@@ -223,8 +225,14 @@ export function App() {
   const selectedJump = selectedElement?.category === 'JUMP'
     ? selectedElement.jumps[selectedJumpIndex] ?? null
     : null
+  const selectedListedJumpCount = selectedElement?.category === 'JUMP'
+    ? selectedElement.jumps.filter((jump) => jump.type !== 'Eu' && jump.rotations !== 0).length
+    : 0
+  const pendingEulerRequiredJumpCount = pendingEulerAfterJumpCount === null
+    ? 0
+    : Math.max(1, pendingEulerAfterJumpCount + 1 - selectedListedJumpCount)
   const savedScore = savedPrograms[selectedEntry.id] ?? null
-  const isDirty = !savedScore || getScoreRevisionKey(
+  const isDirty = pendingEulerAfterJumpCount !== null || !savedScore || getScoreRevisionKey(
     elements,
     pcs,
     deductionExtra,
@@ -412,6 +420,7 @@ export function App() {
   function startJudging(entry: CompetitionEntry) {
     const requestId = ++savedLoadRequestRef.current
     scoreEditRevisionRef.current = 0
+    setPendingEulerAfterJumpCount(null)
     const plannedElements = createScoredElements(entry)
     setSelectedEntry(entry)
     setElements(plannedElements)
@@ -469,11 +478,13 @@ export function App() {
       startJudging(nextSkater)
     } else {
       savedLoadRequestRef.current += 1
+      setPendingEulerAfterJumpCount(null)
       setScreen('lobby')
     }
   }
 
   function selectElement(element: ScoredElement) {
+    setPendingEulerAfterJumpCount(null)
     setSelectedElementId(element.id)
     const jumpIndex = getInitialJumpIndex(element)
     setSelectedJumpIndex(jumpIndex)
@@ -538,15 +549,39 @@ export function App() {
         selectedElement.jumps[0].rotations === 0 &&
         selectedJumpIndex === 0
       const isExistingJump = selectedJumpIndex < selectedElement.jumps.length
-      const updated =
-        replacingBlank || isExistingJump
-          ? replaceJumpAt(selectedElement, selectedJumpIndex, jump)
-          : addJumpToCombination(selectedElement, jump)
+      const listedJumpCount = selectedElement.jumps.filter(
+        (part) => part.type !== 'Eu' && part.rotations !== 0,
+      ).length
+      const addsListedJump = jump.type !== 'Eu' && jump.rotations !== 0
+      let updated: ScoredElement
+      let completesPendingEuler = false
+      if (replacingBlank || isExistingJump) {
+        updated = replaceJumpAt(selectedElement, selectedJumpIndex, jump)
+      } else if (
+        pendingEulerAfterJumpCount !== null
+        && listedJumpCount + (addsListedJump ? 1 : 0) > pendingEulerAfterJumpCount
+      ) {
+        updated = completePendingEulerInsertion(
+          selectedElement,
+          pendingEulerAfterJumpCount,
+          jump,
+        )
+        completesPendingEuler = true
+      } else {
+        updated = addJumpToCombination(selectedElement, jump)
+      }
 
       updateElement(updated)
+      if (completesPendingEuler) setPendingEulerAfterJumpCount(null)
 
       if (replacingBlank) {
-        setSelectedJumpIndex(0)
+        if (pendingEulerAfterJumpCount !== null) {
+          setSelectedJumpIndex(updated.jumps.length)
+          setEditorRotation(null)
+          setEditorType(null)
+        } else {
+          setSelectedJumpIndex(0)
+        }
       } else if (!isExistingJump) {
         if (updated.jumps.length < MAX_JUMP_PARTS) {
           setSelectedJumpIndex(updated.jumps.length)
@@ -579,6 +614,7 @@ export function App() {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
     setEditorError('')
     if (rotation === 0) {
+      setPendingEulerAfterJumpCount(null)
       updateElement(setJumpElementAsZero(selectedElement))
       setSelectedJumpIndex(0)
       setEditorRotation(null)
@@ -653,16 +689,38 @@ export function App() {
 
   function selectEuler() {
     if (!selectedElement || selectedElement.category !== 'JUMP') return
+    if (pendingEulerAfterJumpCount !== null) {
+      setPendingEulerAfterJumpCount(null)
+      setEditorError('')
+      return
+    }
+
     try {
       const currentJump = selectedElement.jumps[selectedJumpIndex]
-      const eulerIndex =
-        currentJump?.type === 'Eu'
-          ? selectedJumpIndex
-          : Math.min(Math.max(selectedJumpIndex, 1), selectedElement.jumps.length - 1)
-      const updated =
-        currentJump?.type === 'Eu'
-          ? replaceJumpAt(selectedElement, eulerIndex, createEulerJump())
-          : insertJumpAt(selectedElement, eulerIndex, createEulerJump())
+      if (currentJump?.type !== 'Eu') {
+        const listedJumpCount = selectedElement.jumps.filter(
+          (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+        ).length
+        if (listedJumpCount < 2) {
+          setPendingEulerAfterJumpCount(Math.max(1, listedJumpCount))
+          setSelectedJumpIndex(
+            listedJumpCount === 0 && selectedElement.jumps[0]?.rotations === 0
+              ? 0
+              : selectedElement.jumps.length,
+          )
+          setEditorRotation(null)
+          setEditorType(null)
+          setEditorError('')
+          return
+        }
+      }
+
+      const eulerIndex = currentJump?.type === 'Eu'
+        ? selectedJumpIndex
+        : Math.min(Math.max(selectedJumpIndex, 1), selectedElement.jumps.length - 1)
+      const updated = currentJump?.type === 'Eu'
+        ? replaceJumpAt(selectedElement, eulerIndex, createEulerJump())
+        : insertJumpAt(selectedElement, eulerIndex, createEulerJump())
       updateElement(updated)
       setSelectedJumpIndex(eulerIndex)
       setEditorRotation(null)
@@ -676,6 +734,7 @@ export function App() {
   function resetSelectedElement() {
     if (!selectedElement) return
     try {
+      setPendingEulerAfterJumpCount(null)
       const restored = createScoredElement(selectedElement.plannedCode, selectedElement.order, {
         id: selectedElement.id,
         isSecondHalf: selectedElement.isSecondHalf,
@@ -701,6 +760,7 @@ export function App() {
     if (!selectedElement || selectedElement.category !== 'JUMP' || selectedElement.jumps.length === 0)
       return
     try {
+      setPendingEulerAfterJumpCount(null)
       const lastIndex = selectedElement.jumps.length - 1
       const updated = removeJumpAt(selectedElement, lastIndex)
       updateElement(updated)
@@ -795,7 +855,13 @@ export function App() {
   }
 
   async function handleSubmitScore() {
-    if (isLoadingSavedScore || savedLoadError) return
+    if (
+      isLoadingSavedScore
+      || savedLoadError
+      || pendingEulerAfterJumpCount !== null
+    ) {
+      return
+    }
     if (savedScore && !isDirty) {
       refreshStats()
       setScreen('result')
@@ -1193,8 +1259,30 @@ export function App() {
                             >
                               {formatJumpPartCode(jump)}
                             </button>
+                            {pendingEulerAfterJumpCount !== null
+                              && index === selectedElement.jumps.length - 1 && (
+                                <button
+                                  type="button"
+                                  aria-label="仮置きしたEuを取り消す"
+                                  onClick={selectEuler}
+                                  className="shrink-0 rounded-md bg-brandMagenta px-2 py-0.5 text-[10px] font-bold text-white"
+                                >
+                                  Eu（仮）
+                                </button>
+                              )}
                           </Fragment>
                         ))}
+                        {pendingEulerAfterJumpCount !== null
+                          && selectedElement.jumps.length === 0 && (
+                            <button
+                              type="button"
+                              aria-label="仮置きしたEuを取り消す"
+                              onClick={selectEuler}
+                              className="shrink-0 rounded-md bg-brandMagenta px-2 py-0.5 text-[10px] font-bold text-white"
+                            >
+                              Eu（仮）
+                            </button>
+                          )}
                         {selectedElement.jumps.length < MAX_JUMP_PARTS &&
                           selectedElement.jumps[0]?.rotations !== 0 && (
                             <button
@@ -1322,15 +1410,23 @@ export function App() {
                       <button
                         type="button"
                         onClick={selectEuler}
+                        aria-pressed={editorType === 'Eu' || pendingEulerAfterJumpCount !== null}
+                        disabled={isLoadingSavedScore}
                         className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
-                          editorType === 'Eu'
+                          editorType === 'Eu' || pendingEulerAfterJumpCount !== null
                             ? 'bg-brandMagenta text-white shadow-btn-magenta'
                             : 'bg-slate-700 hover:bg-slate-600 text-amber-300'
-                        }`}
+                        } disabled:cursor-wait disabled:opacity-40`}
                       >
                         Eu
                       </button>
                     </div>
+
+                    {pendingEulerAfterJumpCount !== null && (
+                      <p className="rounded-lg bg-brandMagenta/15 px-2 py-1.5 text-[10px] font-bold text-rose-100" role="status">
+                        Euを仮置き中です。あと{pendingEulerRequiredJumpCount}本のジャンプを追加すると、2本の間に確定します。
+                      </p>
+                    )}
 
                     {selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 && (
                       <div className="grid grid-cols-2 gap-2">
@@ -1699,7 +1795,12 @@ export function App() {
             <button
               type="button"
               onClick={handleSubmitScore}
-              disabled={isSubmitting || isLoadingSavedScore || Boolean(savedLoadError)}
+              disabled={
+                isSubmitting
+                || isLoadingSavedScore
+                || Boolean(savedLoadError)
+                || pendingEulerAfterJumpCount !== null
+              }
               className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide disabled:cursor-wait disabled:opacity-70"
             >
               <i className={`fa-solid ${isSubmitting || isLoadingSavedScore ? 'fa-spinner fa-spin' : 'fa-paper-plane'}`} />
@@ -1707,6 +1808,8 @@ export function App() {
                 ? '採点を保存中…'
                 : isLoadingSavedScore
                   ? '保存内容を確認中…'
+                  : pendingEulerAfterJumpCount !== null
+                    ? `あと${pendingEulerRequiredJumpCount}本のジャンプを追加してください`
                   : savedLoadError
                     ? '保存内容を再確認してください'
                     : savedScore && !isDirty

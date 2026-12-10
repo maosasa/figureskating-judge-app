@@ -269,6 +269,15 @@ export function insertJumpAt(
   return withJumpParts(element, jumps)
 }
 
+export function completePendingEulerInsertion(
+  element: ScoredElement,
+  eulerIndex: number,
+  nextJump: JumpPart,
+): ScoredElement {
+  const withNextJump = addJumpToCombination(element, nextJump)
+  return insertJumpAt(withNextJump, eulerIndex, createEulerJump())
+}
+
 export function replaceJumpAt(
   element: ScoredElement,
   index: number,
