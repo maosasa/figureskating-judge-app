@@ -67,6 +67,10 @@ body {
   overflow: visible !important;
 }
 
+[data-result-image-capture] [data-result-image-icon] {
+  display: none !important;
+}
+
 .game-btn {
   transition: transform 0.06s ease, box-shadow 0.06s ease;
 }

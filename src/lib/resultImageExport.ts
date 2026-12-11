@@ -1,4 +1,4 @@
-import { toPng } from 'html-to-image'
+import { getFontEmbedCSS, toPng } from 'html-to-image'
 import type { Segment } from '../types/competition'
 
 const RESULT_IMAGE_WIDTH = 540
@@ -50,12 +50,14 @@ export async function createResultPngBlob(element: HTMLElement): Promise<Blob> {
 
     const height = Math.ceil(clone.scrollHeight)
     if (height < 1) throw new Error('画像の高さを取得できませんでした。')
+    const fontEmbedCSS = await getFontEmbedCSS(clone)
 
     const dataUrl = await toPng(clone, {
       width: RESULT_IMAGE_WIDTH,
       height,
       pixelRatio: 2,
       backgroundColor: '#ffffff',
+      fontEmbedCSS,
     })
     return resultPngDataUrlToBlob(dataUrl)
   } finally {

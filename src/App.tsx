@@ -2309,7 +2309,7 @@ export function App() {
               <div className="pt-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
-                    <i className="fa-solid fa-chart-simple text-brandCyan" /> みんなの平均との比較
+                    <i data-result-image-icon className="fa-solid fa-chart-simple text-brandCyan" /> みんなの平均との比較
                   </span>
                   <span className="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
                     {statsLoading
@@ -2365,7 +2365,7 @@ export function App() {
             </div>{/* 要素ごとの判定一覧 */}
             <div className="bg-white rounded-3xl p-4 shadow-game border border-sky-100 space-y-2.5 lg:h-fit">
               <h3 className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
-                <i className="fa-solid fa-ranking-star text-brandOrange" />
+                <i data-result-image-icon className="fa-solid fa-ranking-star text-brandOrange" />
                 あなたの採点プロトコル一覧
               </h3>
               <div className="space-y-2">
