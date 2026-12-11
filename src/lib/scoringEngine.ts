@@ -59,7 +59,7 @@ function getBaseAndGoeFactor(
       const repeatFactor = repeatReducedJumpIndexes.has(jumpIndex) ? 0.8 : 1
       return {
         baseValue: values.baseValue * repeatFactor,
-        goeFactor: values.goeFactor * repeatFactor,
+        goeFactor: values.goeFactor,
       }
     })
     const rawBaseValue = jumpValues.reduce((total, value) => total + value.baseValue, 0)
