@@ -449,7 +449,7 @@ test('FS rule checks reject Euler in the combination paired with a sequence', ()
   assert.ok(codes.includes('FS_EULER_COUNT'))
 })
 
-test('second solo repetition receives 70% BV and GOE in both segments', () => {
+test('second solo repetition receives 80% BV while GOE uses the original BV', () => {
   const elements = [createScoredElement('3T', 1), createScoredElement('3T', 2)]
   const repeatIndexes = getRepeatReducedJumpIndexes(elements)
   assert.equal(repeatIndexes.get(elements[1].id)?.has(0), true)
@@ -458,10 +458,16 @@ test('second solo repetition receives 70% BV and GOE in both segments', () => {
     sovByCode,
     repeatIndexes.get(elements[1].id),
   )
-  assert.equal(score.baseValue, 2.94)
-  assert.equal(score.goeValue, 0.29)
-  assert.equal(score.score, 3.23)
+  assert.equal(score.baseValue, 3.36)
+  assert.equal(score.goeValue, 0.42)
+  assert.equal(score.score, 3.78)
   assert.equal(score.repeatReduced, true)
+  const negativeGoe = calculateElementScore(
+    { ...elements[1], goeGrade: -5 },
+    sovByCode,
+    repeatIndexes.get(elements[1].id),
+  )
+  assert.equal(negativeGoe.goeValue, -2.1)
 
   const spEntry = { ...seniorEntry, segment: 'SP', planned_elements: [] }
   const programScore = calculateProgramScore(
@@ -470,7 +476,55 @@ test('second solo repetition receives 70% BV and GOE in both segments', () => {
     { co: 8.5, pr: 8.5, ss: 8.5 },
     0,
   )
-  assert.equal(programScore.tes, 7.14)
+  assert.equal(programScore.tes, 7.56)
+})
+
+test('repeat in a combination affects its BV but not difficulty selection for GOE', () => {
+  const elements = [
+    createScoredElement('3Lz+2T', 1),
+    createScoredElement('3Lz', 2),
+    createScoredElement('3Lz+3F', 3),
+  ]
+  const repeatIndexes = getRepeatReducedJumpIndexes(elements)
+  assert.equal(repeatIndexes.get(elements[2].id)?.has(0), true)
+  const score = calculateElementScore(
+    { ...elements[2], goeGrade: 1 },
+    sovByCode,
+    repeatIndexes.get(elements[2].id),
+  )
+  assert.equal(score.baseValue, 10.02)
+  assert.equal(score.goeValue, 0.59)
+
+  const afterCalls = [createScoredElement('3T<', 1), createScoredElement('3T<', 2)]
+  const callRepeatIndexes = getRepeatReducedJumpIndexes(afterCalls)
+  const underrotated = calculateElementScore(
+    { ...afterCalls[1], goeGrade: 1 },
+    sovByCode,
+    callRepeatIndexes.get(afterCalls[1].id),
+  )
+  assert.equal(underrotated.baseValue, 2.69)
+  assert.equal(underrotated.goeValue, 0.34)
+
+  const edgeCalls = [createScoredElement('3Lze', 1), createScoredElement('3Lze', 2)]
+  const edgeRepeatIndexes = getRepeatReducedJumpIndexes(edgeCalls)
+  const edgeCalled = calculateElementScore(
+    { ...edgeCalls[1], goeGrade: 1 },
+    sovByCode,
+    edgeRepeatIndexes.get(edgeCalls[1].id),
+  )
+  assert.equal(edgeCalled.baseValue, 3.78)
+  assert.equal(edgeCalled.goeValue, 0.47)
+})
+
+test('third 3T in a combination has a 3.36 BV after +REP', () => {
+  const elements = [
+    createScoredElement('3T+3T', 1),
+    createScoredElement('3F+3T', 2),
+  ]
+  const repeatIndexes = getRepeatReducedJumpIndexes(elements)
+  assert.equal(repeatIndexes.get(elements[1].id)?.has(1), true)
+  const score = calculateElementScore(elements[1], sovByCode, repeatIndexes.get(elements[1].id))
+  assert.equal(score.baseValue, 8.66)
 })
 
 test('+REP is recalculated from saved elements after score restore', () => {
@@ -505,7 +559,7 @@ test('+REP is recalculated from saved elements after score restore', () => {
       sovByCode,
       repeatIndexes.get(restored.elements[1].id),
     ).baseValue,
-    2.94,
+    3.36,
   )
 })
 
