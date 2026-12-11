@@ -5,7 +5,7 @@ import type { CompetitionEntry } from '../types/competition'
 import type { PcsValues, ProgramScore, ScoredElement } from '../types/scoring'
 import { calculateAggregateUpdate, type ScoreAggregateTotals, type ScoreTotals } from './scoreAggregation'
 import { createScoredElement } from './elementParser'
-import { calculateProgramScore } from './scoringEngine'
+import { calculateFallDeduction, calculateProgramScore } from './scoringEngine'
 import { auth, db } from './firebase'
 
 function isPermissionDeniedError(error: unknown): boolean {
@@ -25,6 +25,7 @@ export interface SavedProgramScore extends ScoreTotals {
   pcsValues: PcsValues
   deductions: number
   deductionExtra: number
+  needsResave?: boolean
 }
 
 export interface SaveProgramScoreInput {
@@ -102,7 +103,10 @@ export function createSavedProgramScore(input: SaveProgramScoreInput): SavedProg
     input.entry,
     input.elements,
     input.pcsValues,
-    input.deductionExtra + input.elements.filter((element) => element.isFall).length,
+    calculateFallDeduction(
+      input.entry.division,
+      input.elements.filter((element) => element.isFall).length,
+    ) + input.deductionExtra,
     sovByCode,
   )
   if (
@@ -234,23 +238,22 @@ export function parseSavedProgramScore(
   if (!Number.isInteger(deductionExtra) || deductionExtra < 0 || deductionExtra > 3) {
     throw new Error(`保存済みスコア ${entry.id} の追加減点が不正です。`)
   }
-  const deductions = readNumber(value.deductions, 'deductions', entry.id)
+  const savedDeductions = readNumber(value.deductions, 'deductions', entry.id)
   const computed = calculateProgramScore(
     entry,
     elements,
     pcsValues,
-    deductionExtra + elements.filter((element) => element.isFall).length,
+    calculateFallDeduction(
+      entry.division,
+      elements.filter((element) => element.isFall).length,
+    ) + deductionExtra,
     sovByCode,
   )
   const totals = readScoreTotals(value, entry.id)
-  if (
-    !sameScore(computed.total, totals.total)
+  const needsResave = !sameScore(computed.total, totals.total)
     || !sameScore(computed.tes, totals.tes)
     || !sameScore(computed.pcs, totals.pcs)
-    || !sameScore(computed.deductions, deductions)
-  ) {
-    throw new Error(`保存済みスコア ${entry.id} と採点明細の計算結果が一致しません。`)
-  }
+    || !sameScore(computed.deductions, savedDeductions)
 
   return {
     uid: expectedUid,
@@ -261,8 +264,11 @@ export function parseSavedProgramScore(
     elements,
     pcsValues,
     deductionExtra,
-    deductions,
-    ...totals,
+    deductions: computed.deductions,
+    total: computed.total,
+    tes: computed.tes,
+    pcs: computed.pcs,
+    ...(needsResave ? { needsResave: true } : {}),
   }
 }
 

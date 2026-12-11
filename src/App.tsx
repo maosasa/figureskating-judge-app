@@ -18,6 +18,7 @@ import {
 } from './lib/elementParser'
 import {
   calculateElementScore,
+  calculateFallDeduction,
   calculateProgramScore,
   getDefaultPcs,
   getRepeatReducedSoloElementIds,
@@ -232,7 +233,7 @@ export function App() {
     ? 0
     : Math.max(1, pendingEulerAfterJumpCount + 1 - selectedListedJumpCount)
   const savedScore = savedPrograms[selectedEntry.id] ?? null
-  const isDirty = pendingEulerAfterJumpCount !== null || !savedScore || getScoreRevisionKey(
+  const isDirty = pendingEulerAfterJumpCount !== null || !savedScore || savedScore.needsResave === true || getScoreRevisionKey(
     elements,
     pcs,
     deductionExtra,
@@ -243,7 +244,7 @@ export function App() {
   )
 
   const fallCount = elements.filter((element) => element.isFall).length
-  const deductions = fallCount + deductionExtra
+  const deductions = calculateFallDeduction(selectedEntry.division, fallCount) + deductionExtra
 
   const score = useMemo(
     () => calculateProgramScore(selectedEntry, elements, pcs, deductions, sovByCode),
