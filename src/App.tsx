@@ -255,13 +255,6 @@ export function App() {
   const selectedListedJumpCount = selectedElement?.category === 'JUMP'
     ? selectedElement.jumps.filter((jump) => jump.type !== 'Eu' && jump.rotations !== 0).length
     : 0
-  const jumpEditorMode = selectedElement?.category !== 'JUMP'
-    ? ''
-    : isAddingJump
-      ? `${selectedListedJumpCount + 1}つ目を追加中`
-      : selectedJump
-        ? `編集中: ${formatJumpPartCode(selectedJump)}`
-        : 'ジャンプを選択してください'
   const pendingEulerRequiredJumpCount = pendingEulerAfterJumpCount === null
     ? 0
     : Math.max(1, pendingEulerAfterJumpCount + 1 - selectedListedJumpCount)
@@ -1450,12 +1443,6 @@ export function App() {
                   </div>
                 </div>
 
-                {selectedElement.category === 'JUMP' && (
-                  <p className="rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-extrabold text-brandCyan" role="status">
-                    {jumpEditorMode}
-                  </p>
-                )}
-
                 {/* パターンA：ジャンプ要素用コマンドボタン */}
                 {selectedElement.category === 'JUMP' && (
                   <div className="space-y-1.5">
@@ -1546,7 +1533,6 @@ export function App() {
                       {selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 && (
                         <>
                         <div className="col-span-2 min-w-0 rounded-xl bg-slate-900/70 p-1.5">
-                          <div className="mb-1 text-[9px] font-bold text-slate-400">回転不足</div>
                           <div className="grid grid-cols-3 gap-1">
                             {(['q', '<', '<<'] as const).map((call) => (
                               <button
@@ -1566,7 +1552,6 @@ export function App() {
                           </div>
                         </div>
                         <div className="min-w-0 rounded-xl bg-slate-900/70 p-1.5">
-                          <div className="mb-1 text-[9px] font-bold text-slate-400">エッジ</div>
                           <div className="grid grid-cols-2 gap-1">
                             {(['!', 'e'] as const).map((call) => {
                               const disabled = selectedJump.type !== 'Lz' && selectedJump.type !== 'F'
@@ -1654,6 +1639,7 @@ export function App() {
                         </div>
                         <div>
                           <div className="grid grid-cols-4 gap-1">
+                            <div className="col-span-2 grid grid-cols-2 gap-1">
                             {([
                               ['changeFoot', '足替え'],
                               ['flying', 'フライング'],
@@ -1675,6 +1661,8 @@ export function App() {
                                 </button>
                               )
                             })}
+                            </div>
+                            <div className="col-span-2 grid grid-cols-2 gap-1 border-l border-slate-600 pl-1">
                             <button
                               type="button"
                               onClick={toggleNv}
@@ -1700,6 +1688,7 @@ export function App() {
                             >
                               V
                             </button>
+                            </div>
                           </div>
                         </div>
                       </>
