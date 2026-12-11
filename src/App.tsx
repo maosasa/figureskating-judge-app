@@ -1816,7 +1816,7 @@ export function App() {
                                 NV (無効)
                               </span>
                             )}
-                            {element.isSecondHalf && !element.isNv && (
+                            {element.category === 'JUMP' && element.isSecondHalf && !element.isNv && (
                               <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
                                 x1.1
                               </span>
