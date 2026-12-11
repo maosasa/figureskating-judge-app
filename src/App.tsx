@@ -1666,7 +1666,6 @@ export function App() {
                           </div>
                         </div>
                         <div>
-                          <div className="mb-1 text-[9px] font-bold text-slate-400">切替</div>
                           <div className="grid grid-cols-2 gap-1">
                             {([
                               ['changeFoot', '足替え'],
