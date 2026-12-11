@@ -29,6 +29,7 @@ interface ChecklistState {
   spin: SpinRequirements
   directLevel: ElementLevel | null
   isChecked: boolean
+  sourceCode: string
 }
 
 const LEVEL_OPTIONS: ElementLevel[] = ['B', '1', '2', '3', '4']
@@ -43,6 +44,7 @@ function createChecklistState(element: ScoredElement): ChecklistState {
     spin: createEmptySpinRequirements(element.vMark),
     directLevel: isElementLevel(element.level) ? element.level : null,
     isChecked: false,
+    sourceCode: element.code,
   }
 }
 
@@ -104,8 +106,11 @@ export function LevelChecklistDrawer({
   const isSpin = element?.category === 'SPIN'
   const spinType = isSpin && element ? getSpinTypeSelection(element) : null
   const spinVAllowed = spinType ? isSpinVAllowed(spinType) : false
+  const storedChecklist = element ? checklists[element.id] : undefined
   const checklist = element
-    ? checklists[element.id] ?? createChecklistState(element)
+    ? storedChecklist?.sourceCode === element.code
+      ? storedChecklist
+      : createChecklistState(element)
     : null
   const spinRequirements = checklist
     ? { ...checklist.spin, isV: spinVAllowed && checklist.spin.isV }
@@ -161,16 +166,19 @@ export function LevelChecklistDrawer({
   }
 
   useEffect(() => {
-    if (!isOpen || !isSpin || !element) return
+    if (!isOpen || (!isSpin && !isStSq) || !element) return
     setChecklists((current) => {
       const state = current[element.id] ?? createChecklistState(element)
-      if (state.spin.isV === element.vMark) return current
+      if (state.sourceCode !== element.code) {
+        return { ...current, [element.id]: createChecklistState(element) }
+      }
+      if (!isSpin || state.spin.isV === element.vMark) return current
       return {
         ...current,
         [element.id]: { ...state, spin: { ...state.spin, isV: element.vMark } },
       }
     })
-  }, [isOpen, isSpin, element?.id, element?.code, element?.vMark])
+  }, [isOpen, isSpin, isStSq, element?.id, element?.code, element?.vMark])
 
   if (!isOpen || !element || (!isStSq && !isSpin) || !checklist || !code || baseValue === null) {
     return null
