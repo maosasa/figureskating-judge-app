@@ -1756,6 +1756,12 @@ export function App() {
                   </div>
                 )}
 
+                {selectedElement.category === 'CHOREO' && (
+                  <p className="rounded-lg bg-slate-900/70 px-2 py-1.5 text-[10px] font-bold text-slate-300">
+                    この要素は変更できません（レベル1固定）
+                  </p>
+                )}
+
                 {editorError && (
                   <p className="text-[10px] font-bold text-rose-300 bg-rose-950/80 px-2 py-1 rounded-lg">
                     {editorError}
