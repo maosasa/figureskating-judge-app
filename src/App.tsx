@@ -208,6 +208,7 @@ export function App() {
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const resultImageRootRef = useRef<HTMLDivElement | null>(null)
+  const resultImageGenerationLockRef = useRef(false)
   const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
   const programmaticSectionScrollRef = useRef<'TES' | 'PCS' | null>(null)
@@ -1096,13 +1097,14 @@ export function App() {
   }
 
   async function handleShareResultImage() {
-    if (isCreatingResultImage) return
+    if (resultImageGenerationLockRef.current) return
     const root = resultImageRootRef.current
     if (!root) {
       setResultImageError('画像にする結果を読み取れませんでした。')
       return
     }
 
+    resultImageGenerationLockRef.current = true
     setIsCreatingResultImage(true)
     setResultImageError(null)
     try {
@@ -1136,6 +1138,7 @@ export function App() {
     } catch {
       setResultImageError('画像を作成できませんでした。もう一度お試しください。')
     } finally {
+      resultImageGenerationLockRef.current = false
       setIsCreatingResultImage(false)
     }
   }
