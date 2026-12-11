@@ -198,6 +198,7 @@ export function App() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
+  const programmaticSectionScrollRef = useRef<'TES' | 'PCS' | null>(null)
 
   const [category, setCategory] = useState<CompetitionCategory>(initialEntry.category)
   const [segment, setSegment] = useState<Segment>(initialEntry.segment)
@@ -466,27 +467,37 @@ export function App() {
   }
 
   function scrollToTes() {
-    setActiveSection('TES')
     if (window.matchMedia('(min-width: 1024px)').matches) {
+      programmaticSectionScrollRef.current = null
+      setActiveSection('TES')
       tesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
-    scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollContainerToSection('TES')
   }
 
   function scrollToPcs() {
-    setActiveSection('PCS')
     if (window.matchMedia('(min-width: 1024px)').matches) {
+      programmaticSectionScrollRef.current = null
+      setActiveSection('PCS')
       pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
     }
+    scrollContainerToSection('PCS')
+  }
+
+  function scrollContainerToSection(section: 'TES' | 'PCS') {
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current
       if (!container) return
-      container.scrollTo({
-        top: container.scrollHeight,
-        behavior: 'smooth',
-      })
+      const targetTop = section === 'TES' ? 0 : container.scrollHeight - container.clientHeight
+      programmaticSectionScrollRef.current = section
+      if (Math.abs(container.scrollTop - targetTop) <= 1) {
+        programmaticSectionScrollRef.current = null
+        setActiveSection(section)
+        return
+      }
+      container.scrollTo({ top: targetTop, behavior: 'smooth' })
     })
   }
 
@@ -494,6 +505,17 @@ export function App() {
     const container = scrollContainerRef.current
     const pcsEl = pcsSectionRef.current
     if (!container || !pcsEl) return
+    const programmaticSection = programmaticSectionScrollRef.current
+    if (programmaticSection) {
+      const reachedTarget = programmaticSection === 'TES'
+        ? container.scrollTop <= 1
+        : container.scrollTop + container.clientHeight >= container.scrollHeight - 1
+      if (reachedTarget) {
+        programmaticSectionScrollRef.current = null
+        setActiveSection(programmaticSection)
+      }
+      return
+    }
     const isAtBottom =
       container.scrollTop + container.clientHeight >= container.scrollHeight - 16
     const threshold = pcsEl.offsetTop - container.offsetTop - 40
@@ -530,6 +552,7 @@ export function App() {
     setSubmitError(null)
     setSavedScoreLoadState({ status: 'idle' })
     setSubmissionWarning(null)
+    programmaticSectionScrollRef.current = null
     setActiveSection('TES')
     setScreen('judge')
     void restoreSavedProgramScore(entry, requestId)
@@ -1797,6 +1820,9 @@ export function App() {
           <div
             ref={scrollContainerRef}
             onScroll={handleJudgeScroll}
+            onWheel={() => { programmaticSectionScrollRef.current = null }}
+            onTouchStart={() => { programmaticSectionScrollRef.current = null }}
+            onPointerDown={() => { programmaticSectionScrollRef.current = null }}
             className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4 lg:contents"
           >
             {/* セクション1：技術要素（TES）カード一覧 */}
