@@ -169,6 +169,10 @@ const initialElements = createScoredElements(initialEntry)
 const initialJumpIndex = getInitialJumpIndex(initialElements[0])
 const initialJump = initialElements[0]?.jumps[initialJumpIndex]
 
+type SavedScoreLoadState =
+  | { status: 'idle' | 'loading' | 'saved' | 'not-saved' }
+  | { status: 'load-error' | 'incompatible'; message: string }
+
 export function App() {
   // 画面遷移: 'lobby' (選手一覧) | 'judge' (採点) | 'result' (結果・統計)
   const [screen, setScreen] = useState<'lobby' | 'judge' | 'result'>('lobby')
@@ -197,8 +201,7 @@ export function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [savedPrograms, setSavedPrograms] = useState<Record<string, SavedProgramScore>>({})
-  const [isLoadingSavedScore, setIsLoadingSavedScore] = useState(false)
-  const [savedLoadError, setSavedLoadError] = useState<string | null>(null)
+  const [savedScoreLoadState, setSavedScoreLoadState] = useState<SavedScoreLoadState>({ status: 'idle' })
   const [submissionWarning, setSubmissionWarning] = useState<string | null>(null)
   const submissionLockRef = useRef(false)
   const savedLoadRequestRef = useRef(0)
@@ -233,6 +236,13 @@ export function App() {
     ? 0
     : Math.max(1, pendingEulerAfterJumpCount + 1 - selectedListedJumpCount)
   const savedScore = savedPrograms[selectedEntry.id] ?? null
+  const isLoadingSavedScore = savedScoreLoadState.status === 'loading'
+  const savedLoadError = savedScoreLoadState.status === 'load-error'
+    ? savedScoreLoadState.message
+    : null
+  const savedLoadIncompatible = savedScoreLoadState.status === 'incompatible'
+    ? savedScoreLoadState.message
+    : null
   const isDirty = pendingEulerAfterJumpCount !== null || !savedScore || savedScore.needsResave === true || getScoreRevisionKey(
     elements,
     pcs,
@@ -292,84 +302,123 @@ export function App() {
     entry: CompetitionEntry,
     requestId: number,
   ) {
-    setIsLoadingSavedScore(true)
-    setSavedLoadError(null)
+    setSavedScoreLoadState({ status: 'loading' })
     setSubmissionWarning(null)
-    let uid = 'local'
-    let localSaved: SavedProgramScore | null = null
-    let localError: string | null = null
-    let remoteError: string | null = null
-
     try {
+      let uid = 'local'
       if (isFirebaseConfigured) {
         uid = (await ensureAnonymousAuth()).uid
       }
       if (requestId !== savedLoadRequestRef.current) return
 
-      try {
-        localSaved = readSavedProgramScoreFromLocal(uid, entry)
-        if (localSaved) applySavedProgramScore(localSaved, requestId)
-      } catch (cause) {
-        localError = cause instanceof Error ? cause.message : String(cause)
-      }
+      const localResult = readSavedProgramScoreFromLocal(uid, entry)
 
       if (isFirebaseConfigured) {
-        try {
-          const remoteSaved = await getSavedProgramScore(entry, uid)
-          if (requestId !== savedLoadRequestRef.current) return
-          if (remoteSaved) {
-            applySavedProgramScore(remoteSaved, requestId)
-            try {
-              writeSavedProgramScoreToLocal(remoteSaved)
-            } catch (cause) {
-              setSubmissionWarning(
-                `Firestoreの保存内容は復元しましたが、端末への保存に失敗しました: ${
-                  cause instanceof Error ? cause.message : String(cause)
-                }`,
-              )
-            }
-          } else if (!localSaved) {
-            setSavedPrograms((current) => {
-              const next = { ...current }
-              delete next[entry.id]
-              return next
-            })
+        const remoteResult = await getSavedProgramScore(entry, uid)
+        if (requestId !== savedLoadRequestRef.current) return
+
+        if (remoteResult.status === 'saved') {
+          applySavedProgramScore(remoteResult.score, requestId)
+          setSavedScoreLoadState({ status: 'saved' })
+          try {
+            writeSavedProgramScoreToLocal(remoteResult.score)
+          } catch (cause) {
+            setSubmissionWarning(
+              `Firestoreの保存内容は復元しましたが、端末への保存に失敗しました: ${
+                cause instanceof Error ? cause.message : String(cause)
+              }`,
+            )
           }
-        } catch (cause) {
-          remoteError = cause instanceof Error ? cause.message : String(cause)
+          return
         }
-      } else if (!localSaved) {
+
+        if (remoteResult.status === 'incompatible') {
+          setSavedPrograms((current) => {
+            const next = { ...current }
+            delete next[entry.id]
+            return next
+          })
+          setSavedScoreLoadState({
+            status: 'incompatible',
+            message: 'Firestoreの保存済み採点は現在の予定要素と合わないため復元できません。再確認では直りません。',
+          })
+          return
+        }
+
+        if (remoteResult.status === 'load-error') {
+          setSavedScoreLoadState({
+            status: 'load-error',
+            message: `Firestoreの保存済み採点を読み込めませんでした。再確認してください。(${remoteResult.error.message})`,
+          })
+          return
+        }
+      }
+
+      if (localResult.status === 'saved') {
+        applySavedProgramScore(localResult.score, requestId)
+        setSavedScoreLoadState({ status: 'saved' })
+      } else if (localResult.status === 'incompatible') {
         setSavedPrograms((current) => {
           const next = { ...current }
           delete next[entry.id]
           return next
         })
-      }
-
-      if (requestId !== savedLoadRequestRef.current) return
-      if (localError && (remoteError || !isFirebaseConfigured)) {
-        setSavedLoadError(`端末内の保存済みスコアを確認できません: ${localError}`)
-      } else if (remoteError && !localSaved) {
-        setSavedLoadError(`Firestoreの保存済みスコアを確認できません: ${remoteError}`)
-      } else if (localError || remoteError) {
-        setSubmissionWarning(
-          `保存済みスコアの一部を確認できませんでした: ${[localError, remoteError].filter(Boolean).join(' / ')}`,
-        )
+        setSavedScoreLoadState({
+          status: 'incompatible',
+          message: '端末内の保存済み採点は現在の予定要素と合わないため復元できません。再確認では直りません。',
+        })
+      } else if (localResult.status === 'load-error') {
+        setSavedScoreLoadState({
+          status: 'load-error',
+          message: `端末内の保存済み採点を読み込めませんでした。再確認してください。(${localResult.error.message})`,
+        })
+      } else {
+        setSavedPrograms((current) => {
+          const next = { ...current }
+          delete next[entry.id]
+          return next
+        })
+        setSavedScoreLoadState({ status: 'not-saved' })
       }
     } catch (cause) {
       if (requestId === savedLoadRequestRef.current) {
-        setSavedLoadError(
-          `保存済みスコアを確認できません: ${cause instanceof Error ? cause.message : String(cause)}`,
-        )
+        setSavedScoreLoadState({
+          status: 'load-error',
+          message: `保存済み採点を読み込めませんでした。再確認してください。(${cause instanceof Error ? cause.message : String(cause)})`,
+        })
       }
-    } finally {
-      if (requestId === savedLoadRequestRef.current) setIsLoadingSavedScore(false)
     }
   }
 
   function retrySavedScoreLoad() {
     const requestId = ++savedLoadRequestRef.current
     void restoreSavedProgramScore(selectedEntry, requestId)
+  }
+
+  function startNewScoreAfterIncompatibleLoad() {
+    if (savedScoreLoadState.status !== 'incompatible') return
+    savedLoadRequestRef.current += 1
+    scoreEditRevisionRef.current = 0
+    setPendingEulerAfterJumpCount(null)
+    const plannedElements = createScoredElements(selectedEntry)
+    setElements(plannedElements)
+    setSelectedElementId(plannedElements[0]?.id ?? '')
+    const jumpIndex = getInitialJumpIndex(plannedElements[0])
+    setSelectedJumpIndex(jumpIndex)
+    setEditorRotation(plannedElements[0]?.jumps[jumpIndex]?.rotations ?? null)
+    setEditorType(plannedElements[0]?.jumps[jumpIndex]?.type ?? null)
+    setEditorError('')
+    setIsLevelDrawerOpen(false)
+    setPcs(getDefaultPcs(selectedEntry.division))
+    setDeductionExtra(0)
+    setSavedPrograms((current) => {
+      const next = { ...current }
+      delete next[selectedEntry.id]
+      return next
+    })
+    setSavedScoreLoadState({ status: 'not-saved' })
+    setSubmissionWarning('新しい採点として進めます。内容を確認し、確定すると既存の採点を上書きします。')
+    setSubmitError(null)
   }
 
   function scrollToTes() {
@@ -435,7 +484,7 @@ export function App() {
     setPcs(getDefaultPcs(entry.division))
     setDeductionExtra(0)
     setSubmitError(null)
-    setSavedLoadError(null)
+    setSavedScoreLoadState({ status: 'idle' })
     setSubmissionWarning(null)
     setActiveSection('TES')
     setScreen('judge')
@@ -859,6 +908,7 @@ export function App() {
     if (
       isLoadingSavedScore
       || savedLoadError
+      || savedLoadIncompatible
       || pendingEulerAfterJumpCount !== null
     ) {
       return
@@ -1152,6 +1202,18 @@ export function App() {
                   className="shrink-0 rounded-lg bg-rose-800 px-2 py-1 text-white"
                 >
                   再確認
+                </button>
+              </div>
+            )}
+            {savedLoadIncompatible && (
+              <div className="space-y-2 rounded-xl bg-amber-950 px-3 py-2 text-[10px] font-bold text-amber-100" role="alert">
+                <p>{savedLoadIncompatible} 新たに採点して上書きする場合は、下の操作を選んでください。</p>
+                <button
+                  type="button"
+                  onClick={startNewScoreAfterIncompatibleLoad}
+                  className="rounded-lg bg-amber-400 px-3 py-2 font-extrabold text-slate-950"
+                >
+                  新たに採点して上書き
                 </button>
               </div>
             )}
@@ -1800,6 +1862,7 @@ export function App() {
                 isSubmitting
                 || isLoadingSavedScore
                 || Boolean(savedLoadError)
+                || Boolean(savedLoadIncompatible)
                 || pendingEulerAfterJumpCount !== null
               }
               className="game-btn w-full py-3 rounded-2xl bg-gradient-to-r from-brandMagenta to-brandOrange text-white font-extrabold text-sm shadow-btn-magenta flex items-center justify-center gap-2 tracking-wide disabled:cursor-wait disabled:opacity-70"
@@ -1813,6 +1876,8 @@ export function App() {
                     ? `あと${pendingEulerRequiredJumpCount}本のジャンプを追加してください`
                   : savedLoadError
                     ? '保存内容を再確認してください'
+                    : savedLoadIncompatible
+                      ? '保存済み採点の確認が必要です'
                     : savedScore && !isDirty
                       ? '採点結果・統計を見る'
                       : savedScore

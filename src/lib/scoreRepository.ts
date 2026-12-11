@@ -8,13 +8,6 @@ import { createScoredElement } from './elementParser'
 import { calculateFallDeduction, calculateProgramScore } from './scoringEngine'
 import { auth, db } from './firebase'
 
-function isPermissionDeniedError(error: unknown): boolean {
-  return typeof error === 'object'
-    && error !== null
-    && 'code' in error
-    && error.code === 'permission-denied'
-}
-
 export interface SavedProgramScore extends ScoreTotals {
   uid: string
   programId: string
@@ -27,6 +20,17 @@ export interface SavedProgramScore extends ScoreTotals {
   deductionExtra: number
   needsResave?: boolean
 }
+
+export type SavedProgramScoreLoadResult =
+  | { status: 'saved'; score: SavedProgramScore }
+  | { status: 'not-found' }
+  | { status: 'load-error'; error: Error }
+  | { status: 'incompatible'; error: Error }
+
+export type SavedProgramScoreReader = (
+  entry: CompetitionEntry,
+  uid: string,
+) => Promise<unknown | null>
 
 export interface SaveProgramScoreInput {
   uid: string
@@ -279,19 +283,35 @@ export function getLocalScoreStorageKey(uid: string, programId: string): string 
 export function readSavedProgramScoreFromLocal(
   uid: string,
   entry: CompetitionEntry,
-): SavedProgramScore | null {
-  const raw = window.localStorage.getItem(getLocalScoreStorageKey(uid, entry.id))
-  if (raw === null) return null
+): SavedProgramScoreLoadResult {
+  let raw: string | null
+  try {
+    raw = window.localStorage.getItem(getLocalScoreStorageKey(uid, entry.id))
+  } catch (cause) {
+    return {
+      status: 'load-error',
+      error: cause instanceof Error ? cause : new Error(String(cause)),
+    }
+  }
+  if (raw === null) return { status: 'not-found' }
 
   let value: unknown
   try {
     value = JSON.parse(raw)
   } catch (cause) {
-    throw new Error(
-      `端末内の保存済みスコアを読み込めません: ${cause instanceof Error ? cause.message : String(cause)}`,
-    )
+    return {
+      status: 'incompatible',
+      error: new Error(`端末内の保存データを解析できません: ${cause instanceof Error ? cause.message : String(cause)}`),
+    }
   }
-  return parseSavedProgramScore(value, entry, uid)
+  try {
+    return { status: 'saved', score: parseSavedProgramScore(value, entry, uid) }
+  } catch (cause) {
+    return {
+      status: 'incompatible',
+      error: cause instanceof Error ? cause : new Error(String(cause)),
+    }
+  }
 }
 
 export function writeSavedProgramScoreToLocal(score: SavedProgramScore): void {
@@ -304,20 +324,32 @@ export function writeSavedProgramScoreToLocal(score: SavedProgramScore): void {
 export async function getSavedProgramScore(
   entry: CompetitionEntry,
   uid: string,
-): Promise<SavedProgramScore | null> {
-  if (!db) throw new Error('Firebaseが設定されていないため、保存済みスコアを取得できません。')
+  reader?: SavedProgramScoreReader,
+): Promise<SavedProgramScoreLoadResult> {
+  const readDocument = reader ?? (async (targetEntry: CompetitionEntry, targetUid: string) => {
+    if (!db) throw new Error('Firebaseが設定されていないため、保存済みスコアを取得できません。')
+    const snapshot = await getDoc(doc(db, 'scores', `${targetUid}_${targetEntry.id}`))
+    return snapshot.exists() ? snapshot.data() : null
+  })
+
+  let value: unknown | null
   try {
-    const snapshot = await getDoc(doc(db, 'scores', `${uid}_${entry.id}`))
-    return snapshot.exists()
-      ? parseSavedProgramScore(snapshot.data(), entry, uid)
-      : null
-  } catch (error) {
-    if (!isPermissionDeniedError(error)) throw error
-    console.warn(
-      'Firestoreの保存済みスコアを読み込めませんでした。保存なしとして扱います。',
-      error,
-    )
-    return null
+    value = await readDocument(entry, uid)
+  } catch (cause) {
+    return {
+      status: 'load-error',
+      error: cause instanceof Error ? cause : new Error(String(cause)),
+    }
+  }
+  if (value === null) return { status: 'not-found' }
+
+  try {
+    return { status: 'saved', score: parseSavedProgramScore(value, entry, uid) }
+  } catch (cause) {
+    return {
+      status: 'incompatible',
+      error: cause instanceof Error ? cause : new Error(String(cause)),
+    }
   }
 }
 
@@ -334,19 +366,11 @@ export async function submitScoreWithStats(input: SaveProgramScoreInput): Promis
   const statsRef = doc(db, 'stats_summary', input.entry.id)
 
   await runTransaction(db, async (transaction) => {
-    const scoreSnapshotPromise = transaction.get(scoreRef).catch((error: unknown) => {
-      if (!isPermissionDeniedError(error)) throw error
-      console.warn(
-        'Firestoreの既存スコアを読み込めませんでした。初回保存として扱います。',
-        error,
-      )
-      return null
-    })
     const [scoreSnapshot, statsSnapshot] = await Promise.all([
-      scoreSnapshotPromise,
+      transaction.get(scoreRef),
       transaction.get(statsRef),
     ])
-    const previousData = scoreSnapshot?.exists() ? scoreSnapshot.data() : null
+    const previousData = scoreSnapshot.exists() ? scoreSnapshot.data() : null
     if (
       previousData
       && (
