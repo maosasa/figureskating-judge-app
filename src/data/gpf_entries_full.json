@@ -1589,7 +1589,7 @@
    "planned_elements": [
     {
      "order": 1,
-     "default_code": "3S",
+     "default_code": "4S",
      "category": "JUMP",
      "is_second_half": false
     },
@@ -1625,32 +1625,32 @@
     },
     {
      "order": 7,
-     "default_code": "3A",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 8,
-     "default_code": "3Lz",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 9,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
     },
     {
+     "order": 8,
+     "default_code": "3A",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 9,
+     "default_code": "3Lz",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
      "order": 10,
-     "default_code": "ChSq1",
-     "category": "CHOREO",
+     "default_code": "CCoSp4",
+     "category": "SPIN",
      "is_second_half": true
     },
     {
      "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
+     "default_code": "ChSq1",
+     "category": "CHOREO",
      "is_second_half": true
     }
    ]
@@ -1662,7 +1662,7 @@
    "segment": "FS",
    "scheduled_start_at": "2026-12-11T20:55:00+09:00",
    "entry_no": 2,
-   "starting_order": 3,
+   "starting_order": 4,
    "skater_name": "ケヴィン・エイモズ",
    "skater_name_en": "Kevin AYMOZ",
    "country": "FRA",
@@ -1676,7 +1676,7 @@
    "planned_elements": [
     {
      "order": 1,
-     "default_code": "4T",
+     "default_code": "4T+3T",
      "category": "JUMP",
      "is_second_half": false
     },
@@ -1688,45 +1688,45 @@
     },
     {
      "order": 3,
-     "default_code": "3Lz+3T",
+     "default_code": "4T",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
+     "default_code": "FSSp4",
      "category": "SPIN",
      "is_second_half": false
     },
     {
      "order": 5,
+     "default_code": "3A+2A+Eu+3S",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 6,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
+    },
+    {
+     "order": 7,
      "default_code": "StSq4",
      "category": "STEP",
      "is_second_half": false
     },
     {
-     "order": 6,
-     "default_code": "3A+Eu+3S",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 7,
+     "order": 8,
      "default_code": "3Lz",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 8,
+     "order": 9,
      "default_code": "3F",
      "category": "JUMP",
      "is_second_half": true
-    },
-    {
-     "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
     },
     {
      "order": 10,
@@ -1749,7 +1749,7 @@
    "segment": "FS",
    "scheduled_start_at": "2026-12-11T20:55:00+09:00",
    "entry_no": 3,
-   "starting_order": 2,
+   "starting_order": 3,
    "skater_name": "アダム・シャオ・イム・ファ",
    "skater_name_en": "Adam SIAO HIM FA",
    "country": "FRA",
@@ -1799,7 +1799,7 @@
     },
     {
      "order": 7,
-     "default_code": "3A+Eu+3S",
+     "default_code": "3A+Eu+3S+2A",
      "category": "JUMP",
      "is_second_half": true
     },
@@ -1811,9 +1811,9 @@
     },
     {
      "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
+     "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": true
     },
     {
      "order": 10,
@@ -1823,9 +1823,9 @@
     },
     {
      "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   },
@@ -1836,7 +1836,7 @@
    "segment": "FS",
    "scheduled_start_at": "2026-12-11T20:55:00+09:00",
    "entry_no": 4,
-   "starting_order": 4,
+   "starting_order": 5,
    "skater_name": "ダニエル・グラッスル",
    "skater_name_en": "Daniel GRASSL",
    "country": "ITA",
@@ -1868,49 +1868,49 @@
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
-     "category": "SPIN",
-     "is_second_half": false
-    },
-    {
-     "order": 5,
      "default_code": "StSq4",
      "category": "STEP",
      "is_second_half": false
     },
     {
-     "order": 6,
+     "order": 5,
      "default_code": "3A+3T",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 7,
-     "default_code": "3A+Eu+3S",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 8,
-     "default_code": "3Lz",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
-     "order": 10,
+     "order": 6,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 11,
+     "order": 7,
+     "default_code": "3A+Eu+3S+2A",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 8,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
+    },
+    {
+     "order": 9,
+     "default_code": "3Lz",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 10,
      "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": false
+    },
+    {
+     "order": 11,
+     "default_code": "FSSp4",
      "category": "SPIN",
      "is_second_half": true
     }
@@ -1923,7 +1923,7 @@
    "segment": "FS",
    "scheduled_start_at": "2026-12-11T20:55:00+09:00",
    "entry_no": 5,
-   "starting_order": 5,
+   "starting_order": 2,
    "skater_name": "三浦 佳生",
    "skater_name_en": "Kao MIURA",
    "country": "JPN",
@@ -1961,9 +1961,9 @@
     },
     {
      "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
+     "default_code": "ChSq1",
+     "category": "CHOREO",
+     "is_second_half": true
     },
     {
      "order": 6,
@@ -1973,7 +1973,7 @@
     },
     {
      "order": 7,
-     "default_code": "3A+Eu+3S+2A",
+     "default_code": "3A+Eu+3F+2A",
      "category": "JUMP",
      "is_second_half": true
     },
@@ -1985,15 +1985,15 @@
     },
     {
      "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
+     "default_code": "StSq4",
+     "category": "STEP",
      "is_second_half": false
     },
     {
      "order": 10,
-     "default_code": "ChSq1",
+     "default_code": "ChSp1",
      "category": "CHOREO",
-     "is_second_half": true
+     "is_second_half": false
     },
     {
      "order": 11,
@@ -2030,19 +2030,19 @@
     },
     {
      "order": 2,
-     "default_code": "4A",
+     "default_code": "3A",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 3,
-     "default_code": "4T",
+     "default_code": "4Lz",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
+     "default_code": "FSSp4",
      "category": "SPIN",
      "is_second_half": false
     },
@@ -2054,19 +2054,19 @@
     },
     {
      "order": 6,
-     "default_code": "4Lz+3A+2A",
+     "default_code": "3Lz+Eu+3F",
      "category": "JUMP",
      "is_second_half": true
     },
     {
      "order": 7,
-     "default_code": "4Lz+3T",
+     "default_code": "4T+3T",
      "category": "JUMP",
      "is_second_half": true
     },
     {
      "order": 8,
-     "default_code": "4S",
+     "default_code": "4S+3A",
      "category": "JUMP",
      "is_second_half": true
     },
@@ -3131,19 +3131,19 @@
     },
     {
      "order": 3,
-     "default_code": "2A",
+     "default_code": "3F",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
+     "default_code": "CCoSp4",
      "category": "SPIN",
      "is_second_half": false
     },
     {
      "order": 5,
-     "default_code": "3Lz+Eu+3S",
+     "default_code": "3Lz+3S+2A",
      "category": "JUMP",
      "is_second_half": true
     },
@@ -3173,7 +3173,7 @@
     },
     {
      "order": 10,
-     "default_code": "CCoSp4",
+     "default_code": "LSp4",
      "category": "SPIN",
      "is_second_half": true
     }
@@ -3212,7 +3212,7 @@
     },
     {
      "order": 3,
-     "default_code": "3Lz+Eu+3S",
+     "default_code": "3Lz+3S+2A",
      "category": "JUMP",
      "is_second_half": false
     },
@@ -3248,15 +3248,15 @@
     },
     {
      "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
-     "order": 10,
      "default_code": "CCoSp4",
      "category": "SPIN",
      "is_second_half": true
+    },
+    {
+     "order": 10,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   },
@@ -3305,14 +3305,14 @@
     },
     {
      "order": 5,
-     "default_code": "3Lz+Eu+3S",
+     "default_code": "3Lz+Eu+3S+2A",
      "category": "JUMP",
      "is_second_half": true
     },
     {
      "order": 6,
-     "default_code": "3F",
-     "category": "JUMP",
+     "default_code": "CCoSp4",
+     "category": "SPIN",
      "is_second_half": true
     },
     {
@@ -3323,21 +3323,21 @@
     },
     {
      "order": 8,
+     "default_code": "3F",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 9,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 9,
+     "order": 10,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
-    },
-    {
-     "order": 10,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
     }
    ]
   },
@@ -3362,19 +3362,19 @@
    "planned_elements": [
     {
      "order": 1,
-     "default_code": "3Lz+3T",
+     "default_code": "3F+3T",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 2,
-     "default_code": "3S",
+     "default_code": "3Lo",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 3,
-     "default_code": "3Lo",
+     "default_code": "3F",
      "category": "JUMP",
      "is_second_half": false
     },
@@ -3386,39 +3386,39 @@
     },
     {
      "order": 5,
-     "default_code": "3F",
+     "default_code": "3Lz+2A+2A",
      "category": "JUMP",
      "is_second_half": true
     },
     {
      "order": 6,
-     "default_code": "3F+2A+2A",
-     "category": "JUMP",
-     "is_second_half": true
-    },
-    {
-     "order": 7,
      "default_code": "3Lz",
      "category": "JUMP",
      "is_second_half": true
     },
     {
+     "order": 7,
+     "default_code": "3S",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
      "order": 8,
+     "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": true
+    },
+    {
+     "order": 9,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 9,
+     "order": 10,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
-    },
-    {
-     "order": 10,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
     }
    ]
   },
@@ -3461,8 +3461,8 @@
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
-     "category": "SPIN",
+     "default_code": "ChSp1",
+     "category": "CHOREO",
      "is_second_half": false
     },
     {
@@ -3485,19 +3485,19 @@
     },
     {
      "order": 8,
+     "default_code": "FCCoSp4",
+     "category": "SPIN",
+     "is_second_half": false
+    },
+    {
+     "order": 9,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
      "order": 10,
-     "default_code": "CCoSp4",
+     "default_code": "FCSp4",
      "category": "SPIN",
      "is_second_half": true
     }
@@ -3542,9 +3542,9 @@
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
-     "category": "SPIN",
-     "is_second_half": false
+     "default_code": "ChSq1",
+     "category": "CHOREO",
+     "is_second_half": true
     },
     {
      "order": 5,
@@ -3554,33 +3554,33 @@
     },
     {
      "order": 6,
+     "default_code": "FSSp4",
+     "category": "SPIN",
+     "is_second_half": false
+    },
+    {
+     "order": 7,
      "default_code": "3F",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 7,
+     "order": 8,
      "default_code": "3Lz",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 8,
-     "default_code": "ChSq1",
-     "category": "CHOREO",
-     "is_second_half": true
-    },
-    {
      "order": 9,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
-     "order": 10,
      "default_code": "CCoSp4",
      "category": "SPIN",
      "is_second_half": true
+    },
+    {
+     "order": 10,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   }
