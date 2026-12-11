@@ -30,3 +30,6 @@ dist-ssr
 docs/isu/2026-2027/*
 !docs/isu/2026-2027/.gitkeep
 !docs/isu/2026-2027/README.md
+
+# pronpt
+pronpt.md
