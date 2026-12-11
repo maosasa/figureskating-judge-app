@@ -2267,7 +2267,7 @@ export function App() {
           className="flex-1 flex flex-col overflow-hidden lg:overflow-visible"
         >
           <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
-            <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
+            <span className="inline-block whitespace-nowrap bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
               JUDGING COMPLETE!
             </span>
             <h2 className="font-extrabold text-base">
@@ -2324,20 +2324,20 @@ export function App() {
                   </p>
                 ) : stats && stats.sampleCount > 0 ? (
                   <div className="bg-slate-50 rounded-2xl p-3 flex items-center justify-between">
-                    <div>
-                      <div className="text-[10px] font-bold text-slate-400">全ユーザー平均 TOTAL</div>
-                      <div className="font-display text-xl font-bold text-slate-700">
+                    <div className="min-w-0">
+                      <div className="whitespace-nowrap text-[10px] font-bold text-slate-400">全ユーザー平均 TOTAL</div>
+                      <div className="whitespace-nowrap font-display text-xl font-bold text-slate-700">
                         {formatScore(stats.averageTotal)}
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className="text-[10px] font-bold text-slate-400">あなたとの差</div>
+                    <div className="shrink-0 text-right">
+                      <div className="whitespace-nowrap text-[10px] font-bold text-slate-400">あなたとの差</div>
                       {(() => {
                         const diff = +(score.total - stats.averageTotal).toFixed(2)
                         const isHigher = diff >= 0
                         return (
                           <div
-                            className={`inline-block font-display text-xs font-bold px-2.5 py-1 rounded-xl ${
+                            className={`inline-block whitespace-nowrap font-display text-xs font-bold px-2.5 py-1 rounded-xl ${
                               isHigher
                                 ? 'bg-emerald-100 text-emerald-700'
                                 : 'bg-rose-100 text-brandMagenta'
@@ -2386,7 +2386,7 @@ export function App() {
                           {formatScoredElementCode(el, repeatReducedJumpIndexes.get(el.id))}
                         </span>
                         <span
-                          className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                          className={`shrink-0 whitespace-nowrap text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
                             el.goeGrade > 0
                               ? 'bg-emerald-100 text-emerald-700'
                               : el.goeGrade < 0
