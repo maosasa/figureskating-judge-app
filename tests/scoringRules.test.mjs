@@ -47,6 +47,11 @@ const [
     SPIN_FEATURES,
     STSQ_TURN_TYPES,
   },
+  {
+    getNextUnenteredGoeElementId,
+    getUnenteredGoeElementIds,
+    shouldConfirmIncompleteScore,
+  },
 ] = await Promise.all([
   server.ssrLoadModule('/src/data/masterData.ts'),
   server.ssrLoadModule('/src/lib/elementParser.ts'),
@@ -56,6 +61,7 @@ const [
   server.ssrLoadModule('/src/lib/scoreRevision.ts'),
   server.ssrLoadModule('/src/lib/scoreRepository.ts'),
   server.ssrLoadModule('/src/utils/levelCalculator.ts'),
+  server.ssrLoadModule('/src/lib/scoreInputStatus.ts'),
 ])
 
 after(async () => {
@@ -122,6 +128,26 @@ test('junior PCS factors match senior factors for both segments', () => {
     )
   }
 
+})
+
+test('GOE input status distinguishes an unentered element from an entered zero and skips NV', () => {
+  const elements = [
+    { id: 'first', goeGrade: 0 },
+    { id: 'second', goeGrade: 0 },
+    { id: 'no-value', goeGrade: 0, isNv: true },
+  ]
+  const entered = new Set(['first'])
+
+  assert.deepEqual(getUnenteredGoeElementIds(elements, entered), ['second'])
+  assert.equal(getNextUnenteredGoeElementId(elements, entered, 'first'), 'second')
+  assert.equal(getNextUnenteredGoeElementId(elements, new Set(['first', 'second']), 'second'), null)
+})
+
+test('incomplete score confirmation is required for missing GOE or untouched PCS only', () => {
+  const elements = [{ id: 'jump' }, { id: 'spin' }]
+  assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump']), true), true)
+  assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump', 'spin']), false), true)
+  assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump', 'spin']), true), false)
 })
 
 test('jump calls parse and format per component in protocol order', () => {
