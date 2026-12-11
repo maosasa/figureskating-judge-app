@@ -9,10 +9,15 @@ import {
   createJumpPart,
   createScoredElement,
   createScoredElements,
+  getSpinTypeSelection,
+  isLevelEditableCategory,
+  isSpinVAllowed,
   insertJumpAt,
   MAX_JUMP_PARTS,
   removeJumpAt,
   replaceJumpAt,
+  setSpinType,
+  SPIN_POSTURES,
   setJumpComboBonus,
   setJumpElementAsZero,
   toggleSpinVMark,
@@ -554,7 +559,7 @@ export function App() {
     setEditorRotation(element.jumps[jumpIndex]?.rotations ?? null)
     setEditorType(element.jumps[jumpIndex]?.type ?? null)
     setEditorError('')
-    setIsLevelDrawerOpen(element.category === 'STEP' || element.category === 'SPIN')
+    setIsLevelDrawerOpen(false)
   }
 
   function confirmLevelDrawer(code: string) {
@@ -842,7 +847,7 @@ export function App() {
   }
 
   function changeElementLevel(nextLevel: string) {
-    if (!selectedElement || selectedElement.category === 'JUMP') return
+    if (!selectedElement || !isLevelEditableCategory(selectedElement.category)) return
     try {
       const basePrefix = selectedElement.code.replace(/[B1-4]V?$/, '')
       const vSuffix = selectedElement.code.endsWith('V') ? 'V' : ''
@@ -861,6 +866,19 @@ export function App() {
       setEditorError('')
     } catch (error) {
       setEditorError(error instanceof Error ? error.message : 'レベルを変更できませんでした。')
+    }
+  }
+
+  function changeSpinType(next: Partial<ReturnType<typeof getSpinTypeSelection>>) {
+    if (!selectedElement || selectedElement.category !== 'SPIN') return
+    try {
+      updateElement(setSpinType(selectedElement, {
+        ...getSpinTypeSelection(selectedElement),
+        ...next,
+      }, sovByCode))
+      setEditorError('')
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : 'スピン種類を変更できませんでした。')
     }
   }
 
@@ -1001,6 +1019,10 @@ export function App() {
         repeatReducedJumpIndexes.get(selectedElement.id),
       )
     : null
+  const selectedSpinType = selectedElement?.category === 'SPIN'
+    ? getSpinTypeSelection(selectedElement)
+    : null
+  const selectedSpinVAllowed = selectedSpinType ? isSpinVAllowed(selectedSpinType) : false
 
   return (
     <div
@@ -1412,7 +1434,7 @@ export function App() {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {selectedElement.isNv && (
+                    {selectedElement.isNv && selectedElement.category !== 'CHOREO' && (
                       <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded">
                         NV
                       </span>
@@ -1586,61 +1608,150 @@ export function App() {
                 )}
 
                 {/* パターンB：スピン・ステップ要素用レベル変更ボタン */}
-                {selectedElement.category !== 'JUMP' && (
-                  <div className="flex items-center gap-1">
-                    <div className="grid grid-cols-5 gap-1 flex-1">
-                      {spinStepLevels.map((lvl) => {
-                        const currentLevelMatch = selectedElement.code.match(/([B1-4])V?$/)?.[1]
-                        const isActive = currentLevelMatch === lvl
-                        return (
-                          <button
-                            key={lvl}
-                            type="button"
-                            onClick={() => changeElementLevel(lvl)}
-                            className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
-                              isActive
-                                ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
-                                : 'bg-slate-700 hover:bg-slate-600 text-white'
-                            }`}
-                          >
-                            Lv.{lvl}
-                          </button>
-                        )
-                      })}
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0 pl-0.5 border-l border-slate-700">
-                      <button
-                        type="button"
-                        onClick={toggleNv}
-                        className={`game-btn text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
-                          selectedElement.isNv
-                            ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
-                            : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
-                        }`}
-                        title="No Value (無効要素 0点)"
-                      >
-                        NV
-                      </button>
-                      {selectedElement.category === 'SPIN' && (
+                {isLevelEditableCategory(selectedElement.category) && (
+                  <div className="space-y-1.5">
+                    {selectedElement.category === 'SPIN' && selectedSpinType && (
+                      <>
+                        <div className="flex items-center gap-1">
+                          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
+                            {SPIN_POSTURES.map((posture) => (
+                              <button
+                                key={posture}
+                                type="button"
+                                aria-pressed={selectedSpinType.posture === posture}
+                                onClick={() => changeSpinType({ posture })}
+                                className={`game-btn min-w-0 rounded-lg py-1.5 font-display text-xs font-bold ${
+                                  selectedSpinType.posture === posture
+                                    ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
+                                    : 'bg-slate-700 text-white hover:bg-slate-600'
+                                }`}
+                              >
+                                {posture}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1 border-l border-slate-700 pl-1">
+                            <button
+                              type="button"
+                              onClick={toggleNv}
+                              className={`game-btn rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
+                                selectedElement.isNv
+                                  ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                              }`}
+                              title="No Value (無効要素 0点)"
+                            >
+                              NV
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={selectedElement.vMark}
+                              disabled={!selectedSpinVAllowed}
+                              onClick={() => updateElement(toggleSpinVMark(selectedElement))}
+                              className={`game-btn rounded-lg border px-1.5 py-1.5 text-[10px] font-extrabold disabled:cursor-not-allowed disabled:opacity-35 ${
+                                selectedElement.vMark
+                                  ? 'border-orange-400 bg-brandOrange text-white'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300'
+                              }`}
+                            >
+                              V
+                            </button>
+                            <button
+                              type="button"
+                              onClick={resetSelectedElement}
+                              className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-1.5 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                            >
+                              戻す
+                            </button>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="grid grid-cols-2 gap-1">
+                            {([
+                              ['changeFoot', '足替え'],
+                              ['flying', 'フライング'],
+                            ] as const).map(([key, label]) => {
+                              const isActive = selectedSpinType[key]
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  aria-pressed={isActive}
+                                  onClick={() => changeSpinType({ [key]: !isActive })}
+                                  className={`game-btn rounded-lg border px-2 py-1.5 text-[10px] font-extrabold ${
+                                    isActive
+                                      ? 'border-brandCyan bg-brandCyan text-slate-950 shadow-btn-cyan'
+                                      : 'border-slate-600 bg-slate-700 text-slate-300'
+                                  }`}
+                                >
+                                  {label}
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      <div className="grid grid-cols-5 gap-1 flex-1">
+                        {spinStepLevels.map((lvl) => {
+                          const currentLevelMatch = selectedElement.code.match(/([B1-4])V?$/)?.[1]
+                          const isActive = currentLevelMatch === lvl
+                          return (
+                            <button
+                              key={lvl}
+                              type="button"
+                              onClick={() => changeElementLevel(lvl)}
+                              className={`game-btn py-1.5 rounded-lg font-display font-bold text-xs ${
+                                isActive
+                                  ? 'bg-brandCyan text-slate-950 shadow-btn-cyan'
+                                  : 'bg-slate-700 hover:bg-slate-600 text-white'
+                              }`}
+                            >
+                              Lv.{lvl}
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {selectedElement.category === 'SPIN' ? (
                         <button
                           type="button"
-                          onClick={() => updateElement(toggleSpinVMark(selectedElement))}
-                          className={`game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg border ${
-                            selectedElement.code.endsWith('V')
-                              ? 'bg-brandOrange text-white border-orange-400'
-                              : 'bg-slate-700 text-slate-300 border-slate-600'
-                          }`}
+                          onClick={() => setIsLevelDrawerOpen(true)}
+                          className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
                         >
-                          V
+                          レベル判定
                         </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setIsLevelDrawerOpen(true)}
+                            className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
+                          >
+                            レベル判定
+                          </button>
+                          <button
+                            type="button"
+                            onClick={toggleNv}
+                            className={`game-btn shrink-0 rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
+                              selectedElement.isNv
+                                ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                                : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                            }`}
+                            title="No Value (無効要素 0点)"
+                          >
+                            NV
+                          </button>
+                          <button
+                            type="button"
+                            onClick={resetSelectedElement}
+                            className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-1.5 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                          >
+                            戻す
+                          </button>
+                        </>
                       )}
-                      <button
-                        type="button"
-                        onClick={resetSelectedElement}
-                        className="game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
-                      >
-                        戻す
-                      </button>
                     </div>
                   </div>
                 )}

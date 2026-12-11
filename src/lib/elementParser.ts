@@ -15,6 +15,19 @@ export const JUMP_ROTATIONS = [0, 1, 2, 3, 4, 5] as const
 export const MAX_JUMP_PARTS = 4
 const MAX_LISTED_JUMPS = 3
 
+export const SPIN_POSTURES = ['U', 'L', 'S', 'C', 'Co'] as const
+export type SpinPosture = (typeof SPIN_POSTURES)[number]
+
+export interface SpinTypeSelection {
+  posture: SpinPosture
+  changeFoot: boolean
+  flying: boolean
+}
+
+export function isLevelEditableCategory(category: ElementCategory): boolean {
+  return category === 'SPIN' || category === 'STEP'
+}
+
 const jumpPartPattern = /^(0|[1-5])(A|S|T|Lo|F|Lz)(!|e)?(<<|<|q)?$/
 const nonJumpPattern = /^([A-Za-z]+)(B|[1-4])(V?)$/
 
@@ -350,7 +363,51 @@ export function toggleSpinVMark(
   enabled = !element.vMark,
 ): ScoredElement {
   if (element.category !== 'SPIN') throw new Error('Vマークはスピン要素にのみ設定できます。')
+  const selection = getSpinTypeSelection(element)
+  if (enabled && !isSpinVAllowed(selection)) {
+    throw new Error('このスピン種類にVマークは設定できません。')
+  }
   const codeWithoutV = element.code.replace(/V$/, '')
   const code = enabled ? `${codeWithoutV}V` : codeWithoutV
   return { ...element, code, vMark: enabled }
+}
+
+export function getSpinTypeSelection(element: ScoredElement): SpinTypeSelection {
+  if (element.category !== 'SPIN') throw new Error('スピン以外から種類を取得できません。')
+  const prefix = element.code.replace(/(?:B|[1-4])V?$/, '')
+  const match = /^(F?)(C?)(Co|[ULSC])Sp$/.exec(prefix)
+  if (!match) throw new Error(`スピン種類を解釈できません: ${element.code}`)
+  return {
+    flying: match[1] === 'F',
+    changeFoot: match[2] === 'C',
+    posture: match[3] as SpinPosture,
+  }
+}
+
+export function isSpinVAllowed(selection: SpinTypeSelection): boolean {
+  return selection.changeFoot || selection.flying || selection.posture === 'Co'
+}
+
+export function setSpinType(
+  element: ScoredElement,
+  selection: SpinTypeSelection,
+  sov: ReadonlyMap<string, SovEntry> = sovByCode,
+): ScoredElement {
+  if (element.category !== 'SPIN') throw new Error('スピン以外は種類を変更できません。')
+  const level = element.code.match(/(B|[1-4])V?$/)?.[1]
+  if (!level) throw new Error(`スピンレベルを解釈できません: ${element.code}`)
+  const prefix = `${selection.flying ? 'F' : ''}${selection.changeFoot ? 'C' : ''}${selection.posture}Sp`
+  const vMark = element.vMark && isSpinVAllowed(selection)
+  const code = `${prefix}${level}${vMark ? 'V' : ''}`
+  const updated = createScoredElement(code, element.order, {
+    id: element.id,
+    isSecondHalf: element.isSecondHalf,
+    plannedCode: element.plannedCode,
+  }, sov)
+  return {
+    ...updated,
+    isNv: element.isNv,
+    isFall: element.isFall,
+    goeGrade: element.goeGrade,
+  }
 }
