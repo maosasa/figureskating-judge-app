@@ -13,6 +13,7 @@ import type {
   StSqRequirements,
 } from '../utils/levelCalculator'
 import { calculateBaseValue } from '../lib/scoringEngine'
+import { getSpinTypeSelection, isSpinVAllowed } from '../lib/elementParser'
 import type { ScoredElement, SovEntry } from '../types/scoring'
 
 interface LevelChecklistDrawerProps {
@@ -99,8 +100,13 @@ export function LevelChecklistDrawer({
 
   const isStSq = element?.category === 'STEP'
   const isSpin = element?.category === 'SPIN'
+  const spinType = isSpin && element ? getSpinTypeSelection(element) : null
+  const spinVAllowed = spinType ? isSpinVAllowed(spinType) : false
   const checklist = element
     ? checklists[element.id] ?? createChecklistState(element)
+    : null
+  const spinRequirements = checklist
+    ? { ...checklist.spin, isV: spinVAllowed && checklist.spin.isV }
     : null
   const stSqResult = isStSq && checklist
     ? calculateStSqLevel(checklist.stSq, sov)
@@ -108,8 +114,8 @@ export function LevelChecklistDrawer({
   const spinPrefix = isSpin && element
     ? element.code.replace(/(?:B|[1-4])V?$/, '')
     : null
-  const spinResult = spinPrefix && checklist
-    ? calculateSpinLevel(spinPrefix, checklist.spin, sov)
+  const spinResult = spinPrefix && spinRequirements
+    ? calculateSpinLevel(spinPrefix, spinRequirements, sov)
     : null
   const calculatedLevel = stSqResult?.level ?? spinResult?.level ?? null
   const level = checklist?.directLevel ?? calculatedLevel
@@ -118,7 +124,7 @@ export function LevelChecklistDrawer({
     : isStSq
       ? `StSq${level}`
       : spinPrefix
-        ? `${spinPrefix}${level}${checklist?.spin.isV ? 'V' : ''}`
+        ? `${spinPrefix}${level}${spinRequirements?.isV ? 'V' : ''}`
         : null
   const baseValue = code ? calculateBaseValue(code, false, sov) : null
 
@@ -141,6 +147,18 @@ export function LevelChecklistDrawer({
       directLevel: clearDirectLevel ? null : current.directLevel,
     }))
   }
+
+  useEffect(() => {
+    if (!isOpen || !isSpin || !element) return
+    setChecklists((current) => {
+      const state = current[element.id] ?? createChecklistState(element)
+      if (state.spin.isV === element.vMark) return current
+      return {
+        ...current,
+        [element.id]: { ...state, spin: { ...state.spin, isV: element.vMark } },
+      }
+    })
+  }, [isOpen, isSpin, element?.id, element?.code, element?.vMark])
 
   if (!isOpen || !element || (!isStSq && !isSpin) || !checklist || !code || baseValue === null) {
     return null
@@ -359,15 +377,17 @@ export function LevelChecklistDrawer({
                 ))}
               </section>
 
-              <RequirementToggle
-                label="V判定：基本姿勢の回転数不足"
-                description="Vはレベルとは別に基礎点へ反映"
-                checked={checklist.spin.isV}
-                onChange={() => updateSpin({
-                  ...checklist.spin,
-                  isV: !checklist.spin.isV,
-                }, false)}
-              />
+              {spinVAllowed && (
+                <RequirementToggle
+                  label="V判定：基本姿勢の回転数不足"
+                  description="Vはレベルとは別に基礎点へ反映"
+                  checked={checklist.spin.isV}
+                  onChange={() => updateSpin({
+                    ...checklist.spin,
+                    isV: !checklist.spin.isV,
+                  }, false)}
+                />
+              )}
             </>
           )}
         </div>
