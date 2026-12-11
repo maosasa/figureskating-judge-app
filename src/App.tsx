@@ -2438,6 +2438,18 @@ export function App() {
                   </span>
                 </div>
               </div>
+              {score.deductions > 0 && (
+                <div className="border-t border-sky-100 pt-2">
+                  <div className="flex items-center justify-between rounded-2xl bg-rose-50 px-3 py-2 text-xs">
+                    <span className="font-extrabold text-brandMagenta">
+                      減点 <span className="font-bold text-[10px]">（転倒 {fallCount}回）</span>
+                    </span>
+                    <span className="font-display font-bold text-brandMagenta">
+                      -{formatScore(score.deductions)}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* アクションボタン */}
