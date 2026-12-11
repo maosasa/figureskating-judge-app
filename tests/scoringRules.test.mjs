@@ -31,7 +31,7 @@ const [
   { getJumpCallValues },
   { calculateAggregateUpdate },
   { getScoreRevisionKey },
-  { createSavedProgramScore, parseSavedProgramScore },
+  { createSavedProgramScore, getSavedProgramScore, parseSavedProgramScore },
   {
     calculateSpinLevel,
     calculateStSqLevel,
@@ -212,6 +212,40 @@ test('saved program details round-trip with jump calls and recomputed totals', (
   assert.equal(restored.elements[0].code, '3Lze<+2Tq')
   assert.deepEqual(restored.elements[0].jumps[0].calls, { edge: 'e', rotation: '<' })
   assert.deepEqual(restored.pcsValues, pcsValues)
+})
+
+test('saved score loading distinguishes saved, not found, read failure, and incompatible data', async () => {
+  const entry = seniorEntry
+  const elements = createScoredElements(entry)
+  const pcsValues = { co: 8.5, pr: 8.5, ss: 8.5 }
+  const score = calculateProgramScore(entry, elements, pcsValues, 0)
+  const saved = createSavedProgramScore({
+    uid: 'anonymous-test-user',
+    entry,
+    score,
+    elements,
+    pcsValues,
+    deductionExtra: 0,
+  })
+
+  const restored = await getSavedProgramScore(entry, 'anonymous-test-user', async () => saved)
+  assert.equal(restored.status, 'saved')
+  if (restored.status === 'saved') assert.equal(restored.score.entryId, entry.id)
+
+  const missing = await getSavedProgramScore(entry, 'anonymous-test-user', async () => null)
+  assert.deepEqual(missing, { status: 'not-found' })
+
+  const failed = await getSavedProgramScore(entry, 'anonymous-test-user', async () => {
+    throw Object.assign(new Error('permission denied'), { code: 'permission-denied' })
+  })
+  assert.equal(failed.status, 'load-error')
+
+  const incompatible = await getSavedProgramScore(
+    entry,
+    'anonymous-test-user',
+    async () => ({ ...saved, elements: saved.elements.slice(1) }),
+  )
+  assert.equal(incompatible.status, 'incompatible')
 })
 
 test('Euler is zero-value, inserted between listed jumps, and not a jump count', () => {
