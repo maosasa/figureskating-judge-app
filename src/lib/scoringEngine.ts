@@ -15,6 +15,20 @@ function roundToTwo(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100
 }
 
+export function calculateFallDeduction(
+  division: CompetitionEntry['division'],
+  fallCount: number,
+): number {
+  if (!Number.isInteger(fallCount) || fallCount < 0) {
+    throw new Error(`転倒回数は0以上の整数で指定してください: ${fallCount}`)
+  }
+  if (division === 'JUNIOR') return fallCount
+
+  return Math.min(fallCount, 2)
+    + 2 * Math.min(Math.max(fallCount - 2, 0), 2)
+    + 3 * Math.max(fallCount - 4, 0)
+}
+
 function requireSov(code: string, sov: ReadonlyMap<string, SovEntry>): SovEntry {
   const entry = sov.get(code)
   if (!entry || !entry.is_valid) throw new Error(`SOVマスターに有効な要素がありません: ${code}`)

@@ -23,6 +23,7 @@ const [
   {
     calculateBaseValue,
     calculateElementScore,
+    calculateFallDeduction,
     calculateProgramScore,
     getRepeatReducedSoloElementIds,
     validateProgramRules,
@@ -221,6 +222,32 @@ test('Euler is zero-value, inserted between listed jumps, and not a jump count',
   assert.equal(withEuler.jumps.filter((jump) => jump.type !== 'Eu').length, 3)
 })
 
+test('legacy senior fall deductions recalculate on load and are marked for resubmission', () => {
+  const elements = createScoredElements(seniorEntry).map((element, index) =>
+    index < 3 ? { ...element, isFall: true } : element,
+  )
+  const pcsValues = { co: 8.5, pr: 8.5, ss: 8.5 }
+  const updatedScore = calculateProgramScore(seniorEntry, elements, pcsValues, 4)
+  const saved = createSavedProgramScore({
+    uid: 'anonymous-test-user',
+    entry: seniorEntry,
+    score: updatedScore,
+    elements,
+    pcsValues,
+    deductionExtra: 0,
+  })
+  const legacyScore = calculateProgramScore(seniorEntry, elements, pcsValues, 3)
+  const restored = parseSavedProgramScore({
+    ...saved,
+    deductions: legacyScore.deductions,
+    total: legacyScore.total,
+  }, seniorEntry, 'anonymous-test-user')
+
+  assert.equal(restored.deductions, 4)
+  assert.equal(restored.total, updatedScore.total)
+  assert.equal(restored.needsResave, true)
+})
+
 test('a pending Euler can be completed after adding the next jump', () => {
   const singleJump = createScoredElement('3F', 1)
   const completed = completePendingEulerInsertion(
@@ -317,6 +344,38 @@ test('NV elements score zero and Fall elements add deductions', () => {
   )
   assert.equal(score.deductions, 2)
   assert.equal(score.total, score.tes + score.pcs - 2)
+})
+
+test('fall deductions follow division-specific schedules from zero to six falls', () => {
+  const seniorExpected = [0, 1, 2, 4, 6, 9, 12]
+  const juniorExpected = [0, 1, 2, 3, 4, 5, 6]
+  const juniorEntry = competitionData.entries.find(
+    (candidate) => candidate.division === 'JUNIOR' && candidate.segment === 'FS',
+  )
+  assert.ok(juniorEntry)
+
+  for (let fallCount = 0; fallCount <= 6; fallCount += 1) {
+    assert.equal(calculateFallDeduction('SENIOR', fallCount), seniorExpected[fallCount])
+    assert.equal(calculateFallDeduction('JUNIOR', fallCount), juniorExpected[fallCount])
+
+    for (const [entry, expectedDeduction] of [
+      [seniorEntry, seniorExpected[fallCount]],
+      [juniorEntry, juniorExpected[fallCount]],
+    ]) {
+      const elements = createScoredElements(entry)
+      for (let index = 0; index < fallCount; index += 1) {
+        elements[index] = { ...elements[index], isFall: true }
+      }
+      const score = calculateProgramScore(
+        entry,
+        elements,
+        { co: 8.5, pr: 8.5, ss: 8.5 },
+        calculateFallDeduction(entry.division, fallCount),
+      )
+      assert.equal(score.deductions, expectedDeduction)
+      assert.equal(score.total, Math.max(0, score.tes + score.pcs - expectedDeduction))
+    }
+  }
 })
 
 test('master free-skating plans follow 2026-27 structure', () => {
