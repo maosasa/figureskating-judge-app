@@ -13,6 +13,7 @@ import {
   MAX_JUMP_PARTS,
   removeJumpAt,
   replaceJumpAt,
+  setJumpComboBonus,
   setJumpElementAsZero,
   toggleSpinVMark,
 } from './lib/elementParser'
@@ -123,6 +124,10 @@ function formatGoe(value: number): string {
 function formatJumpPartCode(jump: JumpPart): string {
   if (jump.type === 'Eu') return 'Eu'
   return `${jump.rotations}${jump.type}${jump.calls?.edge ?? ''}${jump.calls?.rotation ?? ''}`
+}
+
+function formatScoredElementCode(element: ScoredElement): string {
+  return element.isComboBonus ? `${element.code}+COMBO` : element.code
 }
 
 function formatScheduleDate(entry: CompetitionEntry): string {
@@ -577,6 +582,9 @@ export function App() {
     ) {
       return
     }
+    if (index === selectedElement.jumps.length && selectedElement.isComboBonus) {
+      updateElement(setJumpComboBonus(selectedElement, false))
+    }
     setSelectedJumpIndex(index)
     const jump = selectedElement.jumps[index]
     setEditorRotation(jump?.rotations ?? null)
@@ -854,6 +862,16 @@ export function App() {
       ...selectedElement,
       isSecondHalf: !selectedElement.isSecondHalf,
     })
+  }
+
+  function toggleComboBonus() {
+    if (!selectedElement || selectedElement.category !== 'JUMP') return
+    try {
+      updateElement(setJumpComboBonus(selectedElement))
+      setEditorError('')
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : '+COMBOを反映できませんでした。')
+    }
   }
 
   function updateGoe(elementId: string, goeGrade: number) {
@@ -1360,6 +1378,23 @@ export function App() {
                               +追加
                             </button>
                           )}
+                        {selectedElement.jumps.filter(
+                          (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+                        ).length === 1 && (
+                          <button
+                            type="button"
+                            aria-pressed={selectedElement.isComboBonus}
+                            onClick={toggleComboBonus}
+                            className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${
+                              selectedElement.isComboBonus
+                                ? 'border-amber-300 bg-brandYellow text-slate-950'
+                                : 'border-slate-600 bg-slate-700 text-slate-300'
+                            }`}
+                            title="基礎点を20%減らす"
+                          >
+                            +COMBO
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="font-display font-bold text-base text-white truncate">
@@ -1623,7 +1658,7 @@ export function App() {
                 const isSelected = element.id === selectedElement?.id
                 const isRepeatReduced = repeatReducedElementIds.has(element.id)
                 const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
-                const isModified = element.code !== element.plannedCode
+                const isModified = element.code !== element.plannedCode || element.isComboBonus
 
                 return (
                   <div
@@ -1655,7 +1690,7 @@ export function App() {
                                 element.isNv ? 'text-slate-400 line-through' : 'text-slate-900'
                               }`}
                             >
-                              {element.code}
+                              {formatScoredElementCode(element)}
                             </span>
                             {element.isNv && (
                               <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded-md">

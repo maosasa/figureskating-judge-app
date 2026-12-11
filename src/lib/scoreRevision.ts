@@ -17,6 +17,7 @@ export function getScoreRevisionKey(
       isNv: element.isNv,
       isFall: element.isFall,
       jumpElementKind: element.jumpElementKind,
+      isComboBonus: element.isComboBonus,
       goeGrade: element.goeGrade,
       jumps: element.jumps.map((jump) => ({
         rotations: jump.rotations,

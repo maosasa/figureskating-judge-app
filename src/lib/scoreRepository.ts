@@ -158,7 +158,17 @@ function parseSavedElements(
 
   const elements = value.map((item, index) => {
     if (!isRecord(item)) throw new Error(`保存済み要素 ${index + 1} が不正です。`)
-    const { id, order, code, plannedCode, isSecondHalf, isNv, isFall, goeGrade } = item
+    const {
+      id,
+      order,
+      code,
+      plannedCode,
+      isSecondHalf,
+      isNv,
+      isFall,
+      goeGrade,
+      isComboBonus,
+    } = item
     if (
       typeof id !== 'string'
       || typeof order !== 'number'
@@ -172,6 +182,7 @@ function parseSavedElements(
       || !Number.isInteger(goeGrade)
       || goeGrade < -5
       || goeGrade > 5
+      || (isComboBonus !== undefined && typeof isComboBonus !== 'boolean')
     ) {
       throw new Error(`保存済み要素 ${index + 1} の内容が不正です。`)
     }
@@ -191,8 +202,14 @@ function parseSavedElements(
       if (!isJumpElementKind(item.jumpElementKind)) {
         throw new Error(`保存済み要素 ${order} のジャンプ種別が不正です。`)
       }
+      if (
+        isComboBonus === true
+        && element.jumps.filter((jump) => jump.type !== 'Eu' && jump.rotations !== 0).length !== 1
+      ) {
+        throw new Error(`保存済み要素 ${order} の+COMBO設定が不正です。`)
+      }
       jumpElementKind = item.jumpElementKind
-    } else if (item.jumpElementKind !== null) {
+    } else if (item.jumpElementKind !== null || isComboBonus === true) {
       throw new Error(`保存済み要素 ${order} のジャンプ種別が不正です。`)
     }
 
@@ -201,6 +218,7 @@ function parseSavedElements(
       isNv,
       isFall,
       goeGrade,
+      isComboBonus: isComboBonus === true,
       jumpElementKind,
     }
   })

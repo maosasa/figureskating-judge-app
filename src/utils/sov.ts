@@ -47,6 +47,12 @@ export function getJumpCallValues(
   const rotationCall = jump.calls?.rotation
   const edgeCall = jump.calls?.edge
 
+  if (rotationCall === 'q') {
+    const edge = edgeCall === 'e' ? getValidEntry(`${code}e`, sov) : undefined
+    const edgeBase = edge?.base_value ?? (edgeCall === 'e' ? regular.base_value * 0.8 : regular.base_value)
+    return getScaledValues(edgeBase * 0.8)
+  }
+
   if (rotationCall === '<<') {
     const lowerRotations = jump.rotations - 1
     if (lowerRotations === 0) return { baseValue: 0, goeFactor: 0 }

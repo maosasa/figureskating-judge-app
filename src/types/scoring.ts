@@ -34,6 +34,7 @@ export interface ScoredElement {
   isFall: boolean
   jumps: JumpPart[]
   jumpElementKind: JumpElementKind | null
+  isComboBonus: boolean
   level: string | null
   vMark: boolean
   goeGrade: number
