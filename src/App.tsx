@@ -1707,6 +1707,11 @@ export function App() {
                                 x1.1
                               </span>
                             )}
+                            {element.isComboBonus && !element.isNv && (
+                              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
+                                +COMBO
+                              </span>
+                            )}
                             {isRepeatReduced && !element.isNv && (
                               <span className="text-[10px] font-extrabold bg-rose-100 text-brandMagenta px-1.5 py-0.5 rounded-md">
                                 REP (×0.7)
