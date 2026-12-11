@@ -27,6 +27,7 @@ const [
     calculateElementScore,
     calculateFallDeduction,
     calculateProgramScore,
+    getRepeatReducedJumpIndexes,
     getRepeatReducedSoloElementIds,
     validateProgramRules,
   },
@@ -460,6 +461,47 @@ test('second solo repetition of a triple jump receives 80% BV, not reduced GOE',
   assert.equal(score.baseValue, 3.36)
   assert.equal(score.goeValue, 0.42)
   assert.equal(score.score, 3.78)
+})
+
+test('repeat detection marks jump indexes, respects combinations and ignores Euler', () => {
+  const secondSolo = [createScoredElement('3T', 1), createScoredElement('3T', 2)]
+  assert.deepEqual(
+    [...getRepeatReducedJumpIndexes(secondSolo).get(secondSolo[1].id)],
+    [0],
+  )
+
+  const thirdWithCombination = [
+    createScoredElement('3T+2A', 1),
+    createScoredElement('3T', 2),
+    createScoredElement('3T', 3),
+  ]
+  assert.equal(
+    getRepeatReducedJumpIndexes(thirdWithCombination).get(thirdWithCombination[2].id)?.has(0),
+    true,
+  )
+  assert.equal(getRepeatReducedJumpIndexes(thirdWithCombination).has(thirdWithCombination[1].id), false)
+
+  const oneInCombination = [createScoredElement('3T+2A', 1), createScoredElement('3T', 2)]
+  assert.equal(getRepeatReducedJumpIndexes(oneInCombination).size, 0)
+
+  const comboBonusElement = setJumpComboBonus(createScoredElement('3T', 1), true)
+  const comboBonusPair = [comboBonusElement, createScoredElement('3T', 2)]
+  assert.equal(getRepeatReducedJumpIndexes(comboBonusPair).size, 0)
+
+  const eulers = [
+    createScoredElement('3T+Eu+2A', 1),
+    createScoredElement('3T+Eu+2A', 2),
+    createScoredElement('3F+Eu+2T', 3),
+  ]
+  assert.equal(getRepeatReducedJumpIndexes(eulers).size, 0)
+
+  const beforeEdit = getRepeatReducedJumpIndexes(secondSolo)
+  const afterEdit = getRepeatReducedJumpIndexes([
+    secondSolo[0],
+    replaceJumpAt(secondSolo[1], 0, createJumpPart(3, 'S')),
+  ])
+  assert.equal(beforeEdit.has(secondSolo[1].id), true)
+  assert.equal(afterEdit.size, 0)
 })
 
 test('NV elements score zero and Fall elements add deductions', () => {

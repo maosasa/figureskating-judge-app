@@ -192,6 +192,40 @@ export function getRepeatReducedSoloElementIds(
   return reducedIds
 }
 
+export function getRepeatReducedJumpIndexes(
+  elements: ScoredElement[],
+): ReadonlyMap<string, ReadonlySet<number>> {
+  const occurrences = new Map<string, { elementId: string; jumpIndex: number; isInCombo: boolean }[]>()
+  for (const element of [...elements].sort((left, right) => left.order - right.order)) {
+    if (element.category !== 'JUMP') continue
+    const isInCombo = element.isComboBonus
+      || element.jumpElementKind === 'COMBINATION'
+      || element.jumpElementKind === 'SEQUENCE'
+    element.jumps.forEach((jump, jumpIndex) => {
+      if (jump.type === 'Eu' || jump.rotations === null || jump.rotations <= 0) return
+      const code = `${jump.rotations}${jump.type}`
+      const group = occurrences.get(code) ?? []
+      group.push({ elementId: element.id, jumpIndex, isInCombo })
+      occurrences.set(code, group)
+    })
+  }
+
+  const reducedIndexes = new Map<string, Set<number>>()
+  const markReduced = ({ elementId, jumpIndex }: { elementId: string; jumpIndex: number }) => {
+    const indexes = reducedIndexes.get(elementId) ?? new Set<number>()
+    indexes.add(jumpIndex)
+    reducedIndexes.set(elementId, indexes)
+  }
+  for (const group of occurrences.values()) {
+    if (group.length >= 3) {
+      group.slice(2).forEach(markReduced)
+    } else if (group.length === 2 && group.every(({ isInCombo }) => !isInCombo)) {
+      markReduced(group[1])
+    }
+  }
+  return reducedIndexes
+}
+
 function getListedJumps(element: ScoredElement) {
   return element.jumps.filter(
     (jump) => jump.type !== 'Eu' && jump.rotations !== null && jump.rotations > 0,
