@@ -179,8 +179,8 @@ test('jump calls parse and format per component in protocol order', () => {
 
 test('jump calls adjust BV and GOE width, including combination and second-half scoring', () => {
   assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lzq')[0]), {
-    baseValue: 4.72,
-    goeFactor: 0.47,
+    baseValue: 5.9,
+    goeFactor: 0.59,
   })
   assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lz!')[0]), {
     baseValue: 5.9,
@@ -195,8 +195,8 @@ test('jump calls adjust BV and GOE width, including combination and second-half 
     goeFactor: 0.47,
   })
   assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lzeq')[0]), {
-    baseValue: 3.78,
-    goeFactor: 0.38,
+    baseValue: 4.72,
+    goeFactor: 0.47,
   })
   assert.deepEqual(getJumpCallValues(parseJumpSequence('3Lze<')[0]), {
     baseValue: 3.78,
@@ -234,19 +234,19 @@ test('+COMBO reduces BV and GOE, compounds with q and second-half bonus, and tur
   assert.equal(comboScore.goeValue, 0.76)
 
   const qValues = getJumpCallValues(parseJumpSequence('4Tq')[0])
-  assert.deepEqual(qValues, { baseValue: 7.6, goeFactor: 0.76 })
+  assert.deepEqual(qValues, { baseValue: 9.5, goeFactor: 0.95 })
   const qCombo = setJumpComboBonus(createScoredElement('4Tq', 1), true)
   const qComboScore = calculateElementScore({ ...qCombo, goeGrade: 1 })
-  assert.equal(qComboScore.baseValue, 6.08)
-  assert.equal(qComboScore.goeValue, 0.61)
+  assert.equal(qComboScore.baseValue, 7.6)
+  assert.equal(qComboScore.goeValue, 0.76)
 
   const secondHalfScore = calculateElementScore({
     ...qCombo,
     isSecondHalf: true,
     goeGrade: 1,
   })
-  assert.equal(secondHalfScore.baseValue, 6.69)
-  assert.equal(secondHalfScore.goeValue, 0.61)
+  assert.equal(secondHalfScore.baseValue, 8.36)
+  assert.equal(secondHalfScore.goeValue, 0.76)
 
   const withSecondJump = addJumpToCombination(comboBonus, createJumpPart(3, 'T'))
   assert.equal(withSecondJump.isComboBonus, false)
@@ -353,7 +353,7 @@ test('+COMBO survives save and restore while records without the optional field 
   })
   const restored = parseSavedProgramScore(saved, seniorEntry, 'anonymous-test-user')
   assert.equal(restored.elements[0].isComboBonus, true)
-  assert.equal(calculateElementScore(restored.elements[0]).baseValue, 6.08)
+  assert.equal(calculateElementScore(restored.elements[0]).baseValue, 7.6)
 
   const legacyElements = createScoredElements(seniorEntry)
   const legacyScore = calculateProgramScore(seniorEntry, legacyElements, pcsValues, 0)
