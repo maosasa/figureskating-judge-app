@@ -148,6 +148,10 @@ test('incomplete score confirmation is required for missing GOE or untouched PCS
   assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump']), true), true)
   assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump', 'spin']), false), true)
   assert.equal(shouldConfirmIncompleteScore(elements, new Set(['jump', 'spin']), true), false)
+  assert.equal(
+    shouldConfirmIncompleteScore([{ id: 'no-value', isNv: true }], new Set(), true),
+    false,
+  )
 })
 
 test('jump calls parse and format per component in protocol order', () => {
