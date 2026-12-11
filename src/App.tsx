@@ -1353,11 +1353,6 @@ export function App() {
                               )}
                           </Fragment>
                         ))}
-                        {selectedElement.isComboBonus && (
-                          <span className="shrink-0 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
-                            +COMBO
-                          </span>
-                        )}
                         {pendingEulerAfterJumpCount !== null
                           && selectedElement.jumps.length === 0 && (
                             <button
@@ -1705,11 +1700,6 @@ export function App() {
                             {element.isSecondHalf && !element.isNv && (
                               <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
                                 x1.1
-                              </span>
-                            )}
-                            {element.isComboBonus && !element.isNv && (
-                              <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
-                                +COMBO
                               </span>
                             )}
                             {isRepeatReduced && !element.isNv && (
