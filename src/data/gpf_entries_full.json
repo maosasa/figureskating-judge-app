@@ -67,7 +67,7 @@
    "skater_name": "ヤンハオ・リー",
    "skater_name_en": "Yanhao LI",
    "country": "NZL",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "Extremely Loud and Incredibly Close等",
    "personal_best": {
     "total": 244.68,
@@ -130,7 +130,7 @@
    "skater_name": "蛯原 大弥",
    "skater_name_en": "Daiya EBIHARA",
    "country": "JPN",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "仮面舞踏会",
    "personal_best": {
     "total": 219.76,
@@ -193,7 +193,7 @@
    "skater_name": "チェ・ハビン",
    "skater_name_en": "Habin CHOI",
    "country": "KOR",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "Warsaw Concerto",
    "personal_best": {
     "total": 246.41,
@@ -256,7 +256,7 @@
    "skater_name": "イアン・ワイラー",
    "skater_name_en": "Ean WEILER",
    "country": "SUI",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "Tuyo & Ameksa",
    "personal_best": {
     "total": 221.73,
@@ -319,7 +319,7 @@
    "skater_name": "ヒロ・ケーウタティップ",
    "skater_name_en": "Hiro KAEWTATHIP",
    "country": "THA",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "Saturn",
    "personal_best": {
     "total": 233.73,
@@ -382,7 +382,7 @@
    "skater_name": "レフ・ラザレフ",
    "skater_name_en": "Lev LAZAREV",
    "country": "AIN2",
-   "pcs_factor": 1.33,
+   "pcs_factor": 1.67,
    "program_music": "Bolero & Preque",
    "personal_best": {
     "total": 260.9,
@@ -445,7 +445,7 @@
    "skater_name": "ユーシュアン・リウ",
    "skater_name_en": "Yuxuan LIU",
    "country": "CHN",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "Greased Lightnin’",
    "personal_best": {
     "total": 189.57,
@@ -508,7 +508,7 @@
    "skater_name": "イーハン・ワン",
    "skater_name_en": "Yihan WANG",
    "country": "CHN",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "Alcione",
    "personal_best": {
     "total": 201.82,
@@ -571,7 +571,7 @@
    "skater_name": "金沢 純禾",
    "skater_name_en": "Sumika KANAZAWA",
    "country": "JPN",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "月光",
    "personal_best": {
     "total": 202.79,
@@ -634,7 +634,7 @@
    "skater_name": "岡田 芽依",
    "skater_name_en": "Mei OKADA",
    "country": "JPN",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "Hernando’s Hideaway等",
    "personal_best": {
     "total": 206.38,
@@ -697,7 +697,7 @@
    "skater_name": "ハナ・バス（石崎波奈）",
    "skater_name_en": "Hana BATH",
    "country": "AUS",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "Firedance",
    "personal_best": {
     "total": 209.07,
@@ -760,7 +760,7 @@
    "skater_name": "ソフィア・ゼプカ",
    "skater_name_en": "Sofiia DZEPKA",
    "country": "AIN2",
-   "pcs_factor": 1,
+   "pcs_factor": 1.33,
    "program_music": "Introduction and Tarantella Op.43",
    "personal_best": {
     "total": 213.28,
@@ -2623,7 +2623,7 @@
    "skater_name": "レフ・ラザレフ",
    "skater_name_en": "Lev LAZAREV",
    "country": "AIN2",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "Leda等",
    "personal_best": {
     "total": 260.9,
@@ -2704,7 +2704,7 @@
    "skater_name": "蛯原 大弥",
    "skater_name_en": "Daiya EBIHARA",
    "country": "JPN",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "マトリックス",
    "personal_best": {
     "total": 219.76,
@@ -2785,7 +2785,7 @@
    "skater_name": "チェ・ハビン",
    "skater_name_en": "Habin CHOI",
    "country": "KOR",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "Pirates of the Caribbean",
    "personal_best": {
     "total": 246.41,
@@ -2866,7 +2866,7 @@
    "skater_name": "ヤンハオ・リー",
    "skater_name_en": "Yanhao LI",
    "country": "NZL",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "The Weekndメドレー",
    "personal_best": {
     "total": 244.68,
@@ -2947,7 +2947,7 @@
    "skater_name": "イアン・ワイラー",
    "skater_name_en": "Ean WEILER",
    "country": "SUI",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "美女と野獣",
    "personal_best": {
     "total": 221.73,
@@ -3028,7 +3028,7 @@
    "skater_name": "ヒロ・ケーウタティップ",
    "skater_name_en": "Hiro KAEWTATHIP",
    "country": "THA",
-   "pcs_factor": 2.67,
+   "pcs_factor": 3.33,
    "program_music": "The Storm",
    "personal_best": {
     "total": 233.73,
@@ -3109,7 +3109,7 @@
    "skater_name": "ソフィア・ゼプカ",
    "skater_name_en": "Sofiia DZEPKA",
    "country": "AIN2",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "マトリックス",
    "personal_best": {
     "total": 213.28,
@@ -3190,7 +3190,7 @@
    "skater_name": "ハナ・バス（石崎波奈）",
    "skater_name_en": "Hana BATH",
    "country": "AUS",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "Moulin Rouge",
    "personal_best": {
     "total": 209.07,
@@ -3271,7 +3271,7 @@
    "skater_name": "ユーシュアン・リウ",
    "skater_name_en": "Yuxuan LIU",
    "country": "CHN",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "Forgiveness等",
    "personal_best": {
     "total": 189.57,
@@ -3352,7 +3352,7 @@
    "skater_name": "イーハン・ワン",
    "skater_name_en": "Yihan WANG",
    "country": "CHN",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "くるみ割り人形",
    "personal_best": {
     "total": 201.82,
@@ -3433,7 +3433,7 @@
    "skater_name": "金沢 純禾",
    "skater_name_en": "Sumika KANAZAWA",
    "country": "JPN",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "Ella Fitzgeraldコレクション",
    "personal_best": {
     "total": 202.79,
@@ -3514,7 +3514,7 @@
    "skater_name": "岡田 芽依",
    "skater_name_en": "Mei OKADA",
    "country": "JPN",
-   "pcs_factor": 2,
+   "pcs_factor": 2.67,
    "program_music": "オペラ座の怪人",
    "personal_best": {
     "total": 206.38,

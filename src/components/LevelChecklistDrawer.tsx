@@ -28,6 +28,8 @@ interface ChecklistState {
   stSq: StSqRequirements
   spin: SpinRequirements
   directLevel: ElementLevel | null
+  isChecked: boolean
+  sourceCode: string
 }
 
 const LEVEL_OPTIONS: ElementLevel[] = ['B', '1', '2', '3', '4']
@@ -41,6 +43,8 @@ function createChecklistState(element: ScoredElement): ChecklistState {
     stSq: createEmptyStSqRequirements(),
     spin: createEmptySpinRequirements(element.vMark),
     directLevel: isElementLevel(element.level) ? element.level : null,
+    isChecked: false,
+    sourceCode: element.code,
   }
 }
 
@@ -102,8 +106,11 @@ export function LevelChecklistDrawer({
   const isSpin = element?.category === 'SPIN'
   const spinType = isSpin && element ? getSpinTypeSelection(element) : null
   const spinVAllowed = spinType ? isSpinVAllowed(spinType) : false
+  const storedChecklist = element ? checklists[element.id] : undefined
   const checklist = element
-    ? checklists[element.id] ?? createChecklistState(element)
+    ? storedChecklist?.sourceCode === element.code
+      ? storedChecklist
+      : createChecklistState(element)
     : null
   const spinRequirements = checklist
     ? { ...checklist.spin, isV: spinVAllowed && checklist.spin.isV }
@@ -127,6 +134,10 @@ export function LevelChecklistDrawer({
         ? `${spinPrefix}${level}${spinRequirements?.isV ? 'V' : ''}`
         : null
   const baseValue = code ? calculateBaseValue(code, false, sov) : null
+  const currentLevel = checklist?.directLevel ?? element?.level ?? null
+  const formatLevel = (value: string | null) => value === 'B'
+    ? 'Base'
+    : value ? `Lv.${value}` : '未設定'
 
   function updateChecklist(next: (current: ChecklistState) => ChecklistState) {
     if (!element) return
@@ -137,7 +148,12 @@ export function LevelChecklistDrawer({
   }
 
   function updateStSq(next: StSqRequirements) {
-    updateChecklist((current) => ({ ...current, stSq: next, directLevel: null }))
+    updateChecklist((current) => ({
+      ...current,
+      stSq: next,
+      directLevel: null,
+      isChecked: true,
+    }))
   }
 
   function updateSpin(next: SpinRequirements, clearDirectLevel = true) {
@@ -145,20 +161,24 @@ export function LevelChecklistDrawer({
       ...current,
       spin: next,
       directLevel: clearDirectLevel ? null : current.directLevel,
+      isChecked: clearDirectLevel ? true : current.isChecked,
     }))
   }
 
   useEffect(() => {
-    if (!isOpen || !isSpin || !element) return
+    if (!isOpen || (!isSpin && !isStSq) || !element) return
     setChecklists((current) => {
       const state = current[element.id] ?? createChecklistState(element)
-      if (state.spin.isV === element.vMark) return current
+      if (state.sourceCode !== element.code) {
+        return { ...current, [element.id]: createChecklistState(element) }
+      }
+      if (!isSpin || state.spin.isV === element.vMark) return current
       return {
         ...current,
         [element.id]: { ...state, spin: { ...state.spin, isV: element.vMark } },
       }
     })
-  }, [isOpen, isSpin, element?.id, element?.code, element?.vMark])
+  }, [isOpen, isSpin, isStSq, element?.id, element?.code, element?.vMark])
 
   if (!isOpen || !element || (!isStSq && !isSpin) || !checklist || !code || baseValue === null) {
     return null
@@ -237,7 +257,9 @@ export function LevelChecklistDrawer({
                       実施数: {stSqResult.performedCount} / 12 個
                     </p>
                     <p className="mt-0.5 text-[10px] font-bold text-slate-500">
-                      種類数判定: {stSqResult.varietyLevel === 0 ? 'Base' : `Lv.${stSqResult.varietyLevel}`}
+                      {checklist.isChecked
+                        ? `種類数判定: ${stSqResult.varietyLevel === 0 ? 'Base' : `Lv.${stSqResult.varietyLevel}`}`
+                        : `種類数判定: 未判定（現在レベル ${formatLevel(currentLevel)}）`}
                       {' ・ '}目安 5:Lv1 / 7:Lv2 / 9:Lv3 / 11:Lv4
                     </p>
                   </div>
@@ -353,7 +375,9 @@ export function LevelChecklistDrawer({
               <section className="rounded-2xl border border-sky-100 bg-white p-3 shadow-sm">
                 <p className="text-sm font-extrabold text-slate-800">
                   Feature: {spinResult.featureCount} / {SPIN_FEATURES.length}
-                  {' ・ '}チェック判定: {spinResult.level === 'B' ? 'Base' : `Lv.${spinResult.level}`}
+                  {' ・ '}{checklist.isChecked
+                    ? `チェック判定: ${spinResult.level === 'B' ? 'Base' : `Lv.${spinResult.level}`}`
+                    : `チェック判定: 未判定（現在レベル ${formatLevel(currentLevel)}）`}
                 </p>
                 <p className="mt-0.5 text-[10px] font-bold text-slate-500">
                   1項目ごとに1レベル、4項目以上でLv.4
@@ -398,7 +422,7 @@ export function LevelChecklistDrawer({
             onClick={() => onConfirm(code)}
             className="game-btn w-full rounded-2xl bg-gradient-to-r from-brandCyan to-sky-500 py-3.5 text-sm font-extrabold text-white shadow-btn-cyan"
           >
-            このレベルで確定
+            {checklist.isChecked ? '判定結果でレベルを上書き' : '選択中のレベルを反映'}
           </button>
         </footer>
       </section>

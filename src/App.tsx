@@ -254,6 +254,27 @@ export function App() {
     ? 0
     : Math.max(1, pendingEulerAfterJumpCount + 1 - selectedListedJumpCount)
   const savedScore = savedPrograms[selectedEntry.id] ?? null
+  const inputBaselineScore = savedScoreLoadState.status === 'saved' ? savedScore : null
+  const plannedBaselineElements = useMemo(
+    () => createScoredElements(selectedEntry),
+    [selectedEntry.id],
+  )
+  const initialPcs = useMemo(
+    () => getDefaultPcs(selectedEntry.division),
+    [selectedEntry.division],
+  )
+  const inputBaselineKey = inputBaselineScore
+    ? getScoreRevisionKey(
+        inputBaselineScore.elements,
+        inputBaselineScore.pcsValues,
+        inputBaselineScore.deductionExtra,
+      )
+    : getScoreRevisionKey(plannedBaselineElements, initialPcs, 0)
+  const hasInputChanges = pendingEulerAfterJumpCount !== null || getScoreRevisionKey(
+    elements,
+    pcs,
+    deductionExtra,
+  ) !== inputBaselineKey
   const isLoadingSavedScore = savedScoreLoadState.status === 'loading'
   const savedLoadError = savedScoreLoadState.status === 'load-error'
     ? savedScoreLoadState.message
@@ -537,17 +558,24 @@ export function App() {
   }
 
   function resetCurrentScore() {
+    if (hasInputChanges && !window.confirm('入力内容が破棄されます。よろしいですか？')) return
     startJudging(selectedEntry)
     showToast('予定構成・スコアを初期状態にリセットしました')
+  }
+
+  function handleReturnToLobby() {
+    if (hasInputChanges && !window.confirm('入力内容が破棄されます。よろしいですか？')) return
+    savedLoadRequestRef.current += 1
+    setPendingEulerAfterJumpCount(null)
+    setIsLevelDrawerOpen(false)
+    setScreen('lobby')
   }
 
   function handleNextSkater() {
     if (nextSkater) {
       startJudging(nextSkater)
     } else {
-      savedLoadRequestRef.current += 1
-      setPendingEulerAfterJumpCount(null)
-      setScreen('lobby')
+      handleReturnToLobby()
     }
   }
 
@@ -1171,7 +1199,7 @@ export function App() {
             <div className="flex items-center justify-between gap-1.5">
               <button
                 type="button"
-                onClick={() => setScreen('lobby')}
+                onClick={handleReturnToLobby}
                 className="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 px-2.5 py-1.5 rounded-xl flex items-center gap-1 shrink-0"
               >
                 <i className="fa-solid fa-chevron-left" /> 一覧
@@ -1756,6 +1784,12 @@ export function App() {
                   </div>
                 )}
 
+                {selectedElement.category === 'CHOREO' && (
+                  <p className="rounded-lg bg-slate-900/70 px-2 py-1.5 text-[10px] font-bold text-slate-300">
+                    この要素は変更できません（レベル1固定）
+                  </p>
+                )}
+
                 {editorError && (
                   <p className="text-[10px] font-bold text-rose-300 bg-rose-950/80 px-2 py-1 rounded-lg">
                     {editorError}
@@ -1816,7 +1850,7 @@ export function App() {
                                 NV (無効)
                               </span>
                             )}
-                            {element.isSecondHalf && !element.isNv && (
+                            {element.category === 'JUMP' && element.isSecondHalf && !element.isNv && (
                               <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
                                 x1.1
                               </span>

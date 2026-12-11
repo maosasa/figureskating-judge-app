@@ -94,6 +94,36 @@ test('2026-27 SOV uses zero-value Euler, quint jumps and ChSp values', () => {
   assert.equal(sovByCode.has('5A'), false)
 })
 
+test('junior PCS factors match senior factors for both segments', () => {
+  const expected = [
+    ['JUNIOR_MEN', 'SP', 1.67, 40.08],
+    ['JUNIOR_MEN', 'FS', 3.33, 79.92],
+    ['JUNIOR_WOMEN', 'SP', 1.33, 31.92],
+    ['JUNIOR_WOMEN', 'FS', 2.67, 64.08],
+    ['MEN', 'SP', 1.67, 40.08],
+    ['MEN', 'FS', 3.33, 79.92],
+    ['WOMEN', 'SP', 1.33, 31.92],
+    ['WOMEN', 'FS', 2.67, 64.08],
+  ]
+  for (const [category, segment, factor, pcsScore] of expected) {
+    const entries = competitionData.entries.filter(
+      (entry) => entry.category === category && entry.segment === segment,
+    )
+    assert.equal(entries.length, 6)
+    assert.ok(entries.every((entry) => entry.pcs_factor === factor))
+    assert.equal(
+      calculateProgramScore(
+        entries[0],
+        [],
+        { co: 8, pr: 8, ss: 8 },
+        0,
+      ).pcs,
+      pcsScore,
+    )
+  }
+
+})
+
 test('jump calls parse and format per component in protocol order', () => {
   const code = '3Lze<+3Tq'
   const jumps = parseJumpSequence(code)
