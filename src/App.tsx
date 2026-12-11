@@ -1459,7 +1459,7 @@ export function App() {
                 {/* パターンA：ジャンプ要素用コマンドボタン */}
                 {selectedElement.category === 'JUMP' && (
                   <div className="space-y-1.5">
-                    {/* 2行目：回転数 0〜5 ＋ NV / x1.1 / 削除 / 予定に戻す */}
+                    {/* 1行目：回転数 0〜5 ＋ 削除 / 予定に戻す */}
                     <div className="flex items-center gap-1">
                       <div className="grid grid-cols-6 gap-1 flex-1">
                         {jumpRotations.map((rot) => {
@@ -1481,31 +1481,7 @@ export function App() {
                         })}
                       </div>
 
-                      <div className="grid shrink-0 grid-cols-[40px_48px_40px_auto] items-stretch gap-1 pl-1 border-l border-slate-700">
-                        <button
-                          type="button"
-                          onClick={toggleNv}
-                          className={`game-btn min-w-0 text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
-                            selectedElement.isNv
-                              ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
-                              : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
-                          }`}
-                          title="No Value (無効要素 0点)"
-                        >
-                          NV
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleSecondHalf}
-                          className={`game-btn min-w-0 text-[10px] font-extrabold px-1 py-1.5 rounded-lg border ${
-                            selectedElement.isSecondHalf
-                              ? 'bg-brandYellow text-slate-900 border-amber-400'
-                              : 'bg-slate-700 text-slate-300 border-slate-600'
-                          }`}
-                          title="後半1.1倍ボーナス切替"
-                        >
-                          x1.1
-                        </button>
+                      <div className="grid shrink-0 grid-cols-[40px_auto] items-stretch gap-1 pl-1 border-l border-slate-700">
                         <button
                           type="button"
                           onClick={deleteLastJump}
@@ -1566,9 +1542,10 @@ export function App() {
                       </p>
                     )}
 
-                    {selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 && (
-                      <div className="grid grid-cols-2 gap-2">
-                        <div className="min-w-0 rounded-xl bg-slate-900/70 p-1.5">
+                    <div className="grid grid-cols-5 items-stretch gap-1">
+                      {selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 && (
+                        <>
+                        <div className="col-span-2 min-w-0 rounded-xl bg-slate-900/70 p-1.5">
                           <div className="mb-1 text-[9px] font-bold text-slate-400">回転不足</div>
                           <div className="grid grid-cols-3 gap-1">
                             {(['q', '<', '<<'] as const).map((call) => (
@@ -1612,8 +1589,33 @@ export function App() {
                             })}
                           </div>
                         </div>
-                      </div>
-                    )}
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={toggleNv}
+                        className={`game-btn min-w-0 text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
+                          selectedElement.isNv
+                            ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
+                            : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
+                        } ${selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 ? '' : 'col-start-4'}`}
+                        title="No Value (無効要素 0点)"
+                      >
+                        NV
+                      </button>
+                      <button
+                        type="button"
+                        onClick={toggleSecondHalf}
+                        className={`game-btn min-w-0 text-[10px] font-extrabold px-1 py-1.5 rounded-lg border ${
+                          selectedElement.isSecondHalf
+                            ? 'bg-brandYellow text-slate-900 border-amber-400'
+                            : 'bg-slate-700 text-slate-300 border-slate-600'
+                        } ${selectedJump && selectedJump.type !== 'Eu' && selectedJump.rotations !== 0 ? '' : 'col-start-5'}`}
+                        title="後半1.1倍ボーナス切替"
+                      >
+                        x1.1
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -1640,43 +1642,18 @@ export function App() {
                               </button>
                             ))}
                           </div>
-                          <div className="grid shrink-0 grid-cols-[44px_44px_76px] items-stretch gap-1 border-l border-slate-700 pl-1">
-                            <button
-                              type="button"
-                              onClick={toggleNv}
-                              className={`game-btn min-w-0 rounded-lg border px-1 py-1.5 text-[10px] font-black ${
-                                selectedElement.isNv
-                                  ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
-                                  : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
-                              }`}
-                              title="No Value (無効要素 0点)"
-                            >
-                              NV
-                            </button>
-                            <button
-                              type="button"
-                              aria-pressed={selectedElement.vMark}
-                              disabled={!selectedSpinVAllowed}
-                              onClick={() => updateElement(toggleSpinVMark(selectedElement))}
-                              className={`game-btn min-w-0 rounded-lg border px-1 py-1.5 text-[10px] font-extrabold disabled:cursor-not-allowed disabled:opacity-35 ${
-                                selectedElement.vMark
-                                  ? 'border-orange-400 bg-brandOrange text-white'
-                                  : 'border-slate-600 bg-slate-700 text-slate-300'
-                              }`}
-                            >
-                              V
-                            </button>
+                          <div className="shrink-0 border-l border-slate-700 pl-1">
                             <button
                               type="button"
                               onClick={resetSelectedElement}
-                              className="game-btn min-w-0 rounded-lg border border-slate-600 bg-slate-700 px-1 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                              className="game-btn min-w-[76px] rounded-lg border border-slate-600 bg-slate-700 px-1 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
                             >
                               予定に戻す
                             </button>
                           </div>
                         </div>
                         <div>
-                          <div className="grid grid-cols-2 gap-1">
+                          <div className="grid grid-cols-4 gap-1">
                             {([
                               ['changeFoot', '足替え'],
                               ['flying', 'フライング'],
@@ -1698,9 +1675,58 @@ export function App() {
                                 </button>
                               )
                             })}
+                            <button
+                              type="button"
+                              onClick={toggleNv}
+                              className={`game-btn rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
+                                selectedElement.isNv
+                                  ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                              }`}
+                              title="No Value (無効要素 0点)"
+                            >
+                              NV
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={selectedElement.vMark}
+                              disabled={!selectedSpinVAllowed}
+                              onClick={() => updateElement(toggleSpinVMark(selectedElement))}
+                              className={`game-btn min-w-0 rounded-lg border px-1 py-1.5 text-[10px] font-extrabold disabled:cursor-not-allowed disabled:opacity-35 ${
+                                selectedElement.vMark
+                                  ? 'border-orange-400 bg-brandOrange text-white'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300'
+                              }`}
+                            >
+                              V
+                            </button>
                           </div>
                         </div>
                       </>
+                    )}
+
+                    {selectedElement.category === 'STEP' && (
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={toggleNv}
+                          className={`game-btn min-w-[44px] rounded-lg border px-1 py-1.5 text-[10px] font-black ${
+                            selectedElement.isNv
+                              ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                              : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                          }`}
+                          title="No Value (無効要素 0点)"
+                        >
+                          NV
+                        </button>
+                        <button
+                          type="button"
+                          onClick={resetSelectedElement}
+                          className="game-btn min-w-[76px] rounded-lg border border-slate-600 bg-slate-700 px-1 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                        >
+                          予定に戻す
+                        </button>
+                      </div>
                     )}
 
                     <div className="flex items-center gap-1">
@@ -1724,44 +1750,13 @@ export function App() {
                           )
                         })}
                       </div>
-                      {selectedElement.category === 'SPIN' ? (
-                        <button
-                          type="button"
-                          onClick={() => setIsLevelDrawerOpen(true)}
-                          className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
-                        >
-                          レベル判定
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setIsLevelDrawerOpen(true)}
-                            className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
-                          >
-                            レベル判定
-                          </button>
-                          <button
-                            type="button"
-                            onClick={toggleNv}
-                            className={`game-btn shrink-0 rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
-                              selectedElement.isNv
-                                ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
-                                : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
-                            }`}
-                            title="No Value (無効要素 0点)"
-                          >
-                            NV
-                          </button>
-                          <button
-                            type="button"
-                            onClick={resetSelectedElement}
-                            className="game-btn shrink-0 min-w-[76px] rounded-lg border border-slate-600 bg-slate-700 px-1 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
-                          >
-                            予定に戻す
-                          </button>
-                        </>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsLevelDrawerOpen(true)}
+                        className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
+                      >
+                        レベル判定
+                      </button>
                     </div>
                   </div>
                 )}
