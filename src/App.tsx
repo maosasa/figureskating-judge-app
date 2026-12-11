@@ -39,6 +39,11 @@ import {
   type SavedProgramScore,
 } from './lib/scoreRepository'
 import { getScoreRevisionKey } from './lib/scoreRevision'
+import {
+  getNextUnenteredGoeElementId,
+  getUnenteredGoeElementIds,
+  shouldConfirmIncompleteScore,
+} from './lib/scoreInputStatus'
 import type { CompetitionCategory, CompetitionEntry, Segment } from './types/competition'
 import type {
   JumpEdgeCall,
@@ -199,11 +204,14 @@ export function App() {
   const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
   const programmaticSectionScrollRef = useRef<'TES' | 'PCS' | null>(null)
+  const programmaticElementScrollRef = useRef<{ elementId: string; targetTop: number } | null>(null)
+  const elementCardRefs = useRef(new Map<string, HTMLDivElement>())
 
   const [category, setCategory] = useState<CompetitionCategory>(initialEntry.category)
   const [segment, setSegment] = useState<Segment>(initialEntry.segment)
   const [selectedEntry, setSelectedEntry] = useState<CompetitionEntry>(initialEntry)
   const [elements, setElements] = useState<ScoredElement[]>(initialElements)
+  const [enteredGoeElementIds, setEnteredGoeElementIds] = useState<Set<string>>(() => new Set())
   const [selectedElementId, setSelectedElementId] = useState<string>(initialElements[0]?.id ?? '')
   const [selectedJumpIndex, setSelectedJumpIndex] = useState<number>(initialJumpIndex)
   const [pendingEulerAfterJumpCount, setPendingEulerAfterJumpCount] = useState<number | null>(null)
@@ -214,6 +222,7 @@ export function App() {
   const [editorError, setEditorError] = useState('')
   const [isLevelDrawerOpen, setIsLevelDrawerOpen] = useState(false)
   const [pcs, setPcs] = useState<PcsValues>(() => getDefaultPcs(initialEntry.division))
+  const [pcsWasConfirmedOrEdited, setPcsWasConfirmedOrEdited] = useState(false)
   const [deductionExtra, setDeductionExtra] = useState(0)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -306,6 +315,11 @@ export function App() {
     [selectedEntry, elements, pcs, deductions],
   )
 
+  const unenteredGoeElementIds = useMemo(
+    () => getUnenteredGoeElementIds(elements, enteredGoeElementIds),
+    [elements, enteredGoeElementIds],
+  )
+
   const repeatReducedJumpIndexes = useMemo(
     () => getRepeatReducedJumpIndexes(elements),
     [selectedEntry, elements],
@@ -334,12 +348,14 @@ export function App() {
     if (scoreEditRevisionRef.current !== 0) return
 
     setElements(saved.elements)
+    setEnteredGoeElementIds(new Set(saved.elements.map((element) => element.id)))
     setSelectedElementId(saved.elements[0]?.id ?? '')
     const jumpIndex = getInitialJumpIndex(saved.elements[0])
     setSelectedJumpIndex(jumpIndex)
     setEditorRotation(saved.elements[0]?.jumps[jumpIndex]?.rotations ?? null)
     setEditorType(saved.elements[0]?.jumps[jumpIndex]?.type ?? null)
     setPcs(saved.pcsValues)
+    setPcsWasConfirmedOrEdited(true)
     setDeductionExtra(saved.deductionExtra)
   }
 
@@ -444,9 +460,11 @@ export function App() {
     if (savedScoreLoadState.status !== 'incompatible') return
     savedLoadRequestRef.current += 1
     scoreEditRevisionRef.current = 0
+    cancelProgrammaticScroll()
     setPendingEulerAfterJumpCount(null)
     const plannedElements = createScoredElements(selectedEntry)
     setElements(plannedElements)
+    setEnteredGoeElementIds(new Set())
     setSelectedElementId(plannedElements[0]?.id ?? '')
     const jumpIndex = getInitialJumpIndex(plannedElements[0])
     setSelectedJumpIndex(jumpIndex)
@@ -455,6 +473,7 @@ export function App() {
     setEditorError('')
     setIsLevelDrawerOpen(false)
     setPcs(getDefaultPcs(selectedEntry.division))
+    setPcsWasConfirmedOrEdited(false)
     setDeductionExtra(0)
     setSavedPrograms((current) => {
       const next = { ...current }
@@ -468,7 +487,7 @@ export function App() {
 
   function scrollToTes() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
-      programmaticSectionScrollRef.current = null
+      cancelProgrammaticScroll()
       setActiveSection('TES')
       tesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
@@ -478,7 +497,7 @@ export function App() {
 
   function scrollToPcs() {
     if (window.matchMedia('(min-width: 1024px)').matches) {
-      programmaticSectionScrollRef.current = null
+      cancelProgrammaticScroll()
       setActiveSection('PCS')
       pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
       return
@@ -487,11 +506,15 @@ export function App() {
   }
 
   function scrollContainerToSection(section: 'TES' | 'PCS') {
+    programmaticElementScrollRef.current = null
+    programmaticSectionScrollRef.current = section
     requestAnimationFrame(() => {
       const container = scrollContainerRef.current
-      if (!container) return
+      if (!container) {
+        programmaticSectionScrollRef.current = null
+        return
+      }
       const targetTop = section === 'TES' ? 0 : container.scrollHeight - container.clientHeight
-      programmaticSectionScrollRef.current = section
       if (Math.abs(container.scrollTop - targetTop) <= 1) {
         programmaticSectionScrollRef.current = null
         setActiveSection(section)
@@ -499,6 +522,39 @@ export function App() {
       }
       container.scrollTo({ top: targetTop, behavior: 'smooth' })
     })
+  }
+
+  function scrollToElementCard(elementId: string) {
+    const card = elementCardRefs.current.get(elementId)
+    if (!card) return
+    cancelProgrammaticScroll()
+    if (window.matchMedia('(min-width: 1024px)').matches) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    const container = scrollContainerRef.current
+    if (!container) return
+    const containerRect = container.getBoundingClientRect()
+    const cardRect = card.getBoundingClientRect()
+    const isVisible = cardRect.top >= containerRect.top
+      && cardRect.bottom <= containerRect.bottom
+    if (isVisible) return
+
+    const targetTop = Math.max(
+      0,
+      Math.min(
+        container.scrollHeight - container.clientHeight,
+        container.scrollTop + cardRect.top - containerRect.top - 8,
+      ),
+    )
+    if (Math.abs(container.scrollTop - targetTop) <= 1) return
+    programmaticElementScrollRef.current = { elementId, targetTop }
+    container.scrollTo({ top: targetTop, behavior: 'smooth' })
+  }
+
+  function cancelProgrammaticScroll() {
+    programmaticSectionScrollRef.current = null
+    programmaticElementScrollRef.current = null
   }
 
   function handleJudgeScroll() {
@@ -513,6 +569,18 @@ export function App() {
       if (reachedTarget) {
         programmaticSectionScrollRef.current = null
         setActiveSection(programmaticSection)
+      }
+      return
+    }
+    const programmaticElementScroll = programmaticElementScrollRef.current
+    if (programmaticElementScroll) {
+      const targetCard = elementCardRefs.current.get(programmaticElementScroll.elementId)
+      if (!targetCard) {
+        programmaticElementScrollRef.current = null
+      } else {
+        if (Math.abs(container.scrollTop - programmaticElementScroll.targetTop) <= 2) {
+          programmaticElementScrollRef.current = null
+        }
       }
       return
     }
@@ -540,6 +608,7 @@ export function App() {
     const plannedElements = createScoredElements(entry)
     setSelectedEntry(entry)
     setElements(plannedElements)
+    setEnteredGoeElementIds(new Set())
     setSelectedElementId(plannedElements[0]?.id ?? '')
     const jumpIndex = getInitialJumpIndex(plannedElements[0])
     setSelectedJumpIndex(jumpIndex)
@@ -548,11 +617,12 @@ export function App() {
     setEditorError('')
     setIsLevelDrawerOpen(false)
     setPcs(getDefaultPcs(entry.division))
+    setPcsWasConfirmedOrEdited(false)
     setDeductionExtra(0)
     setSubmitError(null)
     setSavedScoreLoadState({ status: 'idle' })
     setSubmissionWarning(null)
-    programmaticSectionScrollRef.current = null
+    cancelProgrammaticScroll()
     setActiveSection('TES')
     setScreen('judge')
     void restoreSavedProgramScore(entry, requestId)
@@ -951,9 +1021,25 @@ export function App() {
 
   function updateGoe(elementId: string, goeGrade: number) {
     scoreEditRevisionRef.current += 1
+    const wasAlreadyEntered = enteredGoeElementIds.has(elementId)
     setElements((current) =>
       current.map((element) => (element.id === elementId ? { ...element, goeGrade } : element)),
     )
+    const nextEnteredIds = new Set(enteredGoeElementIds)
+    nextEnteredIds.add(elementId)
+    setEnteredGoeElementIds(nextEnteredIds)
+    if (wasAlreadyEntered) return
+
+    const nextElementId = getNextUnenteredGoeElementId(elements, nextEnteredIds, elementId)
+    if (nextElementId) {
+      const nextElement = elements.find((element) => element.id === nextElementId)
+      if (nextElement) {
+        selectElement(nextElement)
+        requestAnimationFrame(() => scrollToElementCard(nextElementId))
+        return
+      }
+    }
+    scrollToPcs()
   }
 
   function toggleFall(elementId: string) {
@@ -973,6 +1059,7 @@ export function App() {
 
   function adjustPcs(component: PcsComponent, delta: number) {
     scoreEditRevisionRef.current += 1
+    setPcsWasConfirmedOrEdited(true)
     setPcs((current) => {
       const next = Math.min(10, Math.max(0.25, +(current[component] + delta).toFixed(2)))
       return { ...current, [component]: next }
@@ -981,6 +1068,7 @@ export function App() {
 
   function setPcsValue(component: PcsComponent, value: number) {
     scoreEditRevisionRef.current += 1
+    setPcsWasConfirmedOrEdited(true)
     setPcs((current) => ({ ...current, [component]: value }))
   }
 
@@ -1010,6 +1098,16 @@ export function App() {
       refreshStats()
       setScreen('result')
       return
+    }
+    if (shouldConfirmIncompleteScore(elements, enteredGoeElementIds, pcsWasConfirmedOrEdited)) {
+      const incompleteMessages = []
+      if (unenteredGoeElementIds.length > 0) {
+        incompleteMessages.push('GOEが未入力の要素があります')
+      }
+      if (!pcsWasConfirmedOrEdited) {
+        incompleteMessages.push('PCSが初期値のままです')
+      }
+      if (!window.confirm(`${incompleteMessages.join('。')}。このまま確定しますか？`)) return
     }
     if (submissionLockRef.current) return
     submissionLockRef.current = true
@@ -1820,9 +1918,9 @@ export function App() {
           <div
             ref={scrollContainerRef}
             onScroll={handleJudgeScroll}
-            onWheel={() => { programmaticSectionScrollRef.current = null }}
-            onTouchStart={() => { programmaticSectionScrollRef.current = null }}
-            onPointerDown={() => { programmaticSectionScrollRef.current = null }}
+            onWheel={cancelProgrammaticScroll}
+            onTouchStart={cancelProgrammaticScroll}
+            onPointerDown={cancelProgrammaticScroll}
             className="flex-1 overflow-y-auto phone-scroll px-3 py-2.5 space-y-4 lg:contents"
           >
             {/* セクション1：技術要素（TES）カード一覧 */}
@@ -1836,6 +1934,10 @@ export function App() {
                 return (
                   <div
                     key={element.id}
+                    ref={(node) => {
+                      if (node) elementCardRefs.current.set(element.id, node)
+                      else elementCardRefs.current.delete(element.id)
+                    }}
                     onClick={() => selectElement(element)}
                     className={`cursor-pointer rounded-3xl p-3.5 transition border-2 ${
                       isSelected
@@ -1878,6 +1980,11 @@ export function App() {
                             {isModified && (
                               <span className="text-[10px] font-bold text-slate-400 line-through">
                                 予定: {element.plannedCode}
+                              </span>
+                            )}
+                            {unenteredGoeElementIds.includes(element.id) && (
+                              <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                                GOE未入力
                               </span>
                             )}
                           </div>
@@ -1923,13 +2030,15 @@ export function App() {
                       onClick={(e) => e.stopPropagation()}
                     >
                       {goeGrades.map((grade) => {
-                        const active = element.goeGrade === grade
+                        const active = enteredGoeElementIds.has(element.id)
+                          && element.goeGrade === grade
                         return (
                           <button
                             key={grade}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => updateGoe(element.id, grade)}
-                            className={`game-btn py-2 sm:py-2.5 lg:py-2 rounded-lg font-display font-bold text-[10px] sm:text-[11px] transition ${getGoeButtonClass(
+                            className={`game-btn min-h-[44px] py-2 sm:py-2.5 lg:py-2 rounded-lg font-display font-bold text-[10px] sm:text-[11px] transition ${getGoeButtonClass(
                               grade,
                               active,
                             )}`}
