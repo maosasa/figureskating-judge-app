@@ -559,7 +559,7 @@ export function App() {
     setEditorRotation(element.jumps[jumpIndex]?.rotations ?? null)
     setEditorType(element.jumps[jumpIndex]?.type ?? null)
     setEditorError('')
-    setIsLevelDrawerOpen(element.category === 'STEP' || element.category === 'SPIN')
+    setIsLevelDrawerOpen(false)
   }
 
   function confirmLevelDrawer(code: string) {
