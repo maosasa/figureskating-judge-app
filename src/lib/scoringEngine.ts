@@ -56,7 +56,7 @@ function getBaseAndGoeFactor(
     }
     const jumpValues = parsed.jumps.map((jump, jumpIndex) => {
       const values = getJumpCallValues(jump, sov)
-      const repeatFactor = repeatReducedJumpIndexes.has(jumpIndex) ? 0.7 : 1
+      const repeatFactor = repeatReducedJumpIndexes.has(jumpIndex) ? 0.8 : 1
       return {
         baseValue: values.baseValue * repeatFactor,
         goeFactor: values.goeFactor * repeatFactor,

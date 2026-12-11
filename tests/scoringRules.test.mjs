@@ -449,7 +449,7 @@ test('FS rule checks reject Euler in the combination paired with a sequence', ()
   assert.ok(codes.includes('FS_EULER_COUNT'))
 })
 
-test('second solo repetition receives 70% BV and GOE in both segments', () => {
+test('second solo repetition receives 80% BV in both segments', () => {
   const elements = [createScoredElement('3T', 1), createScoredElement('3T', 2)]
   const repeatIndexes = getRepeatReducedJumpIndexes(elements)
   assert.equal(repeatIndexes.get(elements[1].id)?.has(0), true)
@@ -458,9 +458,9 @@ test('second solo repetition receives 70% BV and GOE in both segments', () => {
     sovByCode,
     repeatIndexes.get(elements[1].id),
   )
-  assert.equal(score.baseValue, 2.94)
-  assert.equal(score.goeValue, 0.29)
-  assert.equal(score.score, 3.23)
+  assert.equal(score.baseValue, 3.36)
+  assert.equal(score.goeValue, 0.34)
+  assert.equal(score.score, 3.7)
   assert.equal(score.repeatReduced, true)
 
   const spEntry = { ...seniorEntry, segment: 'SP', planned_elements: [] }
@@ -470,7 +470,7 @@ test('second solo repetition receives 70% BV and GOE in both segments', () => {
     { co: 8.5, pr: 8.5, ss: 8.5 },
     0,
   )
-  assert.equal(programScore.tes, 7.14)
+  assert.equal(programScore.tes, 7.56)
 })
 
 test('+REP is recalculated from saved elements after score restore', () => {
@@ -505,7 +505,7 @@ test('+REP is recalculated from saved elements after score restore', () => {
       sovByCode,
       repeatIndexes.get(restored.elements[1].id),
     ).baseValue,
-    2.94,
+    3.36,
   )
 })
 
