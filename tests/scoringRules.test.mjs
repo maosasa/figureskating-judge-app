@@ -16,11 +16,16 @@ const [
     createScoredElements,
     createJumpPart,
     formatJumpSequence,
+    getSpinTypeSelection,
     insertJumpAt,
+    isLevelEditableCategory,
+    isSpinVAllowed,
     parseJumpSequence,
     replaceJumpAt,
+    setSpinType,
     setJumpComboBonus,
     setJumpElementKind,
+    toggleSpinVMark,
   },
   {
     calculateBaseValue,
@@ -223,6 +228,12 @@ test('saved program details round-trip with jump calls and recomputed totals', (
   const elements = createScoredElements(entry)
   elements[0] = createScoredElement('3Lze<+2Tq', 1)
   elements[0].goeGrade = 2
+  const spinIndex = elements.findIndex((element) => element.category === 'SPIN')
+  const plannedSpin = elements[spinIndex]
+  elements[spinIndex] = setSpinType(createScoredElement('CSSp4', plannedSpin.order, {
+    id: plannedSpin.id,
+    plannedCode: plannedSpin.plannedCode,
+  }), { posture: 'C', changeFoot: true, flying: false })
   const pcsValues = { co: 8.75, pr: 8.5, ss: 8.25 }
   const deductionExtra = 1
   const score = calculateProgramScore(
@@ -245,6 +256,8 @@ test('saved program details round-trip with jump calls and recomputed totals', (
   assert.equal(restored.deductions, deductionExtra)
   assert.equal(restored.elements[0].code, '3Lze<+2Tq')
   assert.deepEqual(restored.elements[0].jumps[0].calls, { edge: 'e', rotation: '<' })
+  assert.equal(restored.elements[spinIndex].code, 'CCSp4')
+  assert.equal(calculateElementScore(restored.elements[spinIndex]).baseValue, 3.8)
   assert.deepEqual(restored.pcsValues, pcsValues)
 })
 
@@ -751,6 +764,71 @@ test('Spin level counts features up to level 4 and applies V to code and value',
   vMarked.features.difficultVariationOne = true
   assert.equal(calculateSpinLevel('CCoSp', vMarked).code, 'CCoSp1V')
   assert.equal(calculateSpinLevel('CCoSp', vMarked).baseValue, 1.8)
+})
+
+test('spin type selector covers all 20 posture and prefix combinations', () => {
+  const source = createScoredElement('CSSp4', 1)
+  const postures = ['U', 'L', 'S', 'C', 'Co']
+  for (const posture of postures) {
+    for (const changeFoot of [false, true]) {
+      for (const flying of [false, true]) {
+        const selection = { posture, changeFoot, flying }
+        const prefix = `${flying ? 'F' : ''}${changeFoot ? 'C' : ''}${posture}Sp`
+        const updated = setSpinType(source, selection)
+        assert.equal(updated.code, `${prefix}4`)
+        assert.equal(updated.level, '4')
+        assert.equal(sovByCode.has(updated.code), true)
+        assert.equal(isSpinVAllowed(selection), changeFoot || flying || posture === 'Co')
+        if (isSpinVAllowed(selection)) assert.equal(sovByCode.has(`${prefix}4V`), true)
+      }
+    }
+  }
+
+  const changedPosture = setSpinType(source, {
+    ...getSpinTypeSelection(source),
+    posture: 'C',
+  })
+  assert.equal(changedPosture.code, 'CCSp4')
+  assert.equal(calculateBaseValue(changedPosture.code), 3.8)
+  assert.equal(calculateBaseValue('CCSp3'), 3.4)
+
+  const flyingFootChangeSit = setSpinType(source, {
+    posture: 'S',
+    changeFoot: true,
+    flying: true,
+  })
+  assert.equal(flyingFootChangeSit.code, 'FCSSp4')
+  assert.equal(sovByCode.has(flyingFootChangeSit.code), true)
+})
+
+test('spin V is cleared when changing to a basic form and unavailable for basic forms', () => {
+  const flyingV = createScoredElement('FUSp3V', 1)
+  const basic = setSpinType(flyingV, {
+    posture: 'U',
+    changeFoot: false,
+    flying: false,
+  })
+  assert.equal(basic.code, 'USp3')
+  assert.equal(basic.vMark, false)
+  assert.throws(() => toggleSpinVMark(basic, true), /Vマークは設定できません/)
+
+  const changeFootSpin = setSpinType(createScoredElement('USp3', 3), {
+    posture: 'U',
+    changeFoot: true,
+    flying: false,
+  })
+  assert.equal(toggleSpinVMark(changeFootSpin, true).code, 'CUSp3V')
+})
+
+test('ChSq and ChSp do not expose editable element levels', () => {
+  for (const code of ['ChSq1', 'ChSp1']) {
+    const element = createScoredElement(code, 1)
+    assert.equal(element.category, 'CHOREO')
+    assert.equal(isLevelEditableCategory(element.category), false)
+    assert.equal(calculateBaseValue(code), 3.5)
+  }
+  assert.equal(isLevelEditableCategory('SPIN'), true)
+  assert.equal(isLevelEditableCategory('STEP'), true)
 })
 
 test('OPEN demo category has six fictional FS entries and preserves the 48 official entries', () => {
