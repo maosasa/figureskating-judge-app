@@ -48,9 +48,14 @@ export function getJumpCallValues(
   const edgeCall = jump.calls?.edge
 
   if (rotationCall === 'q') {
-    const edge = edgeCall === 'e' ? getValidEntry(`${code}e`, sov) : undefined
-    const edgeBase = edge?.base_value ?? (edgeCall === 'e' ? regular.base_value * 0.8 : regular.base_value)
-    return getScaledValues(edgeBase * 0.8)
+    if (edgeCall === 'e') {
+      const edge = getValidEntry(`${code}e`, sov)
+      return getScaledValues(edge?.base_value ?? regular.base_value * 0.8)
+    }
+    return {
+      baseValue: regular.base_value,
+      goeFactor: regular.goe_factor,
+    }
   }
 
   if (rotationCall === '<<') {
