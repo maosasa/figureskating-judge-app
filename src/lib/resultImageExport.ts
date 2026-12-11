@@ -2,23 +2,13 @@ import { getFontEmbedCSS, toPng } from 'html-to-image'
 import type { Segment } from '../types/competition'
 
 const RESULT_IMAGE_WIDTH = 390
+// Keep aligned with the font families and weights loaded for the result screen.
 const RESULT_IMAGE_FONT_FACES = [
   { family: 'Fredoka', weight: 700 },
   { family: 'M PLUS Rounded 1c', weight: 500 },
   { family: 'M PLUS Rounded 1c', weight: 700 },
   { family: 'M PLUS Rounded 1c', weight: 800 },
 ] as const
-
-function hasEmbeddedFontFace(css: string, family: string, weight: number): boolean {
-  return Array.from(css.matchAll(/@font-face\s*\{([^}]+)\}/gi)).some(([, declarations]) => {
-    const faceFamily = declarations.match(/font-family\s*:\s*([^;]+);/i)?.[1]
-      ?.trim()
-      .replace(/^['"]|['"]$/g, '')
-    const faceWeight = declarations.match(/font-weight\s*:\s*([^;]+);/i)?.[1]?.trim()
-    const hasEmbeddedSource = /src\s*:[^;]*url\(["']?data:/i.test(declarations)
-    return faceFamily === family && faceWeight === String(weight) && hasEmbeddedSource
-  })
-}
 
 export function createResultImageFileName(entryId: string, segment: Segment): string {
   const safeEntryId = entryId.replace(/[^a-zA-Z0-9_-]/g, '-')
@@ -68,26 +58,37 @@ export async function createResultPngBlob(element: HTMLElement): Promise<Blob> {
     const height = Math.ceil(clone.scrollHeight)
     if (height < 1) throw new Error('画像の高さを取得できませんでした。')
     const text = clone.textContent?.trim() || ' '
-    await Promise.all(RESULT_IMAGE_FONT_FACES.map(({ family, weight }) =>
-      document.fonts.load(`${weight} 12px "${family}"`, text),
-    ))
-    const fontEmbedCSS = await getFontEmbedCSS(clone)
-    const missingFaces = RESULT_IMAGE_FONT_FACES.filter(({ family, weight }) =>
-      !hasEmbeddedFontFace(fontEmbedCSS, family, weight),
-    )
-    if (missingFaces.length > 0) {
-      throw new Error(`画像用フォントを埋め込めませんでした: ${missingFaces
-        .map(({ family, weight }) => `${family} ${weight}`)
-        .join(', ')}`)
+    await Promise.all(RESULT_IMAGE_FONT_FACES.map(async ({ family, weight }) => {
+      try {
+        await document.fonts?.load(`${weight} 12px "${family}"`, text)
+      } catch {
+        // Font loading is best-effort; keep going with the screen's CSS fallbacks.
+      }
+    }))
+
+    let fontEmbedCSS = ''
+    try {
+      fontEmbedCSS = await getFontEmbedCSS(clone)
+    } catch {
+      // External CSS/font failures must not prevent exporting the result image.
     }
 
-    const dataUrl = await toPng(clone, {
+    const imageOptions = {
       width: RESULT_IMAGE_WIDTH,
       height,
       pixelRatio: 2,
       backgroundColor: '#ffffff',
-      fontEmbedCSS,
-    })
+    } as const
+    let dataUrl: string
+    if (fontEmbedCSS) {
+      try {
+        dataUrl = await toPng(clone, { ...imageOptions, fontEmbedCSS })
+      } catch {
+        dataUrl = await toPng(clone, { ...imageOptions, skipFonts: true })
+      }
+    } else {
+      dataUrl = await toPng(clone, { ...imageOptions, skipFonts: true })
+    }
     return resultPngDataUrlToBlob(dataUrl)
   } finally {
     staging.remove()
