@@ -40,6 +40,10 @@ import {
 } from './lib/scoreRepository'
 import { getScoreRevisionKey } from './lib/scoreRevision'
 import {
+  createResultImageFileName,
+  createResultPngBlob,
+} from './lib/resultImageExport'
+import {
   getNextUnenteredGoeElementId,
   getUnenteredGoeElementIds,
   shouldConfirmIncompleteScore,
@@ -199,8 +203,11 @@ export function App() {
   // 画面遷移: 'lobby' (選手一覧) | 'judge' (採点) | 'result' (結果・統計)
   const [screen, setScreen] = useState<'lobby' | 'judge' | 'result'>('lobby')
   const [activeSection, setActiveSection] = useState<'TES' | 'PCS'>('TES')
+  const [isCreatingResultImage, setIsCreatingResultImage] = useState(false)
+  const [resultImageError, setResultImageError] = useState<string | null>(null)
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const resultImageRootRef = useRef<HTMLDivElement | null>(null)
   const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
   const programmaticSectionScrollRef = useRef<'TES' | 'PCS' | null>(null)
@@ -1077,11 +1084,59 @@ export function App() {
     setDeductionExtra(value)
   }
 
-  function handleShareScore() {
-    const text = `【SKATE JUDGE!】${selectedEntry.skater_name} (${selectedEntry.segment}) を採点しました！\nTOTAL: ${formatScore(score.total)} (TES ${formatScore(score.tes)} / PCS ${formatScore(score.pcs)}) #フィギュアスケート #GPファイナル`
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text)
-      showToast('採点結果をクリップボードにコピーしました！')
+  function downloadResultImage(blob: Blob, fileName: string) {
+    const objectUrl = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = objectUrl
+    anchor.download = fileName
+    document.body.append(anchor)
+    anchor.click()
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+  }
+
+  async function handleShareResultImage() {
+    if (isCreatingResultImage) return
+    const root = resultImageRootRef.current
+    if (!root) {
+      setResultImageError('画像にする結果を読み取れませんでした。')
+      return
+    }
+
+    setIsCreatingResultImage(true)
+    setResultImageError(null)
+    try {
+      const blob = await createResultPngBlob(root)
+      const fileName = createResultImageFileName(selectedEntry.id, selectedEntry.segment)
+      const file = typeof File === 'undefined'
+        ? null
+        : new File([blob], fileName, { type: 'image/png' })
+      let canShareFile = false
+      if (file && typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+        try {
+          canShareFile = navigator.canShare({ files: [file] })
+        } catch {
+          canShareFile = false
+        }
+      }
+
+      if (file && canShareFile && typeof navigator.share === 'function') {
+        try {
+          await navigator.share({ files: [file], title: `${selectedEntry.skater_name}の採点結果` })
+          return
+        } catch (cause) {
+          if (cause instanceof Error && cause.name === 'AbortError') return
+          downloadResultImage(blob, fileName)
+          showToast('共有を開けなかったため画像をダウンロードしました')
+          return
+        }
+      }
+
+      downloadResultImage(blob, fileName)
+    } catch {
+      setResultImageError('画像を作成できませんでした。もう一度お試しください。')
+    } finally {
+      setIsCreatingResultImage(false)
     }
   }
 
@@ -2204,7 +2259,10 @@ export function App() {
           SCREEN 3: リザルト＆みんなとの統計比較画面
       ====================================================================== */}
       {screen === 'result' && (
-        <div className="flex-1 flex flex-col overflow-hidden lg:overflow-visible">
+        <div
+          ref={resultImageRootRef}
+          className="flex-1 flex flex-col overflow-hidden lg:overflow-visible"
+        >
           <header className="bg-gradient-to-r from-brandMagenta via-brandOrange to-amber-500 text-white px-5 pt-4 pb-3.5 rounded-b-[28px] shadow-md shrink-0 text-center">
             <span className="inline-block bg-white text-brandMagenta text-[10px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider mb-1">
               JUDGING COMPLETE!
@@ -2215,7 +2273,10 @@ export function App() {
             </h2>
           </header>
 
-          <div className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full">
+          <div
+            data-result-image-scroll
+            className="flex-1 overflow-y-auto phone-scroll px-4 py-3.5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] space-y-3.5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6 lg:max-w-6xl lg:mx-auto lg:w-full"
+          >
             {submissionWarning && (
               <p className="rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-800 lg:col-span-2" role="status">
                 {submissionWarning}
@@ -2343,13 +2404,21 @@ export function App() {
             </div>
 
             {/* アクションボタン */}
-            <div className="space-y-2 pb-4 lg:col-span-2">
+            <div data-result-image-exclude className="space-y-2 pb-4 lg:col-span-2">
+              {resultImageError && (
+                <p className="rounded-xl bg-rose-50 px-3 py-2 text-center text-xs font-bold text-rose-700" role="alert">
+                  {resultImageError}
+                </p>
+              )}
               <button
                 type="button"
-                onClick={handleShareScore}
-                className="game-btn w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs shadow-game flex items-center justify-center gap-2"
+                onClick={handleShareResultImage}
+                disabled={isCreatingResultImage}
+                aria-busy={isCreatingResultImage}
+                className="game-btn w-full py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs shadow-game flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-70"
               >
-                <i className="fa-brands fa-x-twitter" /> 採点カードをコピーしてシェア
+                <i className={`fa-solid ${isCreatingResultImage ? 'fa-spinner fa-spin' : 'fa-share-nodes'}`} />
+                {isCreatingResultImage ? '画像を作成中…' : '結果を共有'}
               </button>
               <button
                 type="button"
