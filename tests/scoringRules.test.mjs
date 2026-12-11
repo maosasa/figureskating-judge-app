@@ -826,6 +826,12 @@ test('ChSq and ChSp do not expose editable element levels', () => {
     assert.equal(element.category, 'CHOREO')
     assert.equal(isLevelEditableCategory(element.category), false)
     assert.equal(calculateBaseValue(code), 3.5)
+    assert.throws(() => getSpinTypeSelection(element), /スピン以外から種類を取得できません/)
+    assert.throws(() => setSpinType(element, {
+      posture: 'S',
+      changeFoot: true,
+      flying: false,
+    }), /スピン以外は種類を変更できません/)
   }
   assert.equal(isLevelEditableCategory('SPIN'), true)
   assert.equal(isLevelEditableCategory('STEP'), true)
