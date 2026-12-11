@@ -52,6 +52,7 @@ const [
     getUnenteredGoeElementIds,
     shouldConfirmIncompleteScore,
   },
+  { createResultImageFileName, resultPngDataUrlToBlob },
 ] = await Promise.all([
   server.ssrLoadModule('/src/data/masterData.ts'),
   server.ssrLoadModule('/src/lib/elementParser.ts'),
@@ -62,6 +63,7 @@ const [
   server.ssrLoadModule('/src/lib/scoreRepository.ts'),
   server.ssrLoadModule('/src/utils/levelCalculator.ts'),
   server.ssrLoadModule('/src/lib/scoreInputStatus.ts'),
+  server.ssrLoadModule('/src/lib/resultImageExport.ts'),
 ])
 
 after(async () => {
@@ -152,6 +154,17 @@ test('incomplete score confirmation is required for missing GOE or untouched PCS
     shouldConfirmIncompleteScore([{ id: 'no-value', isNv: true }], new Set(), true),
     false,
   )
+})
+
+test('result image export creates a PNG blob and a safe entry-and-segment file name', async () => {
+  const blob = resultPngDataUrlToBlob(
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pfoAAAAASUVORK5CYII=',
+  )
+  assert.equal(blob.type, 'image/png')
+  assert.ok(blob.size > 0)
+  const signature = new Uint8Array(await blob.arrayBuffer()).slice(0, 8)
+  assert.deepEqual([...signature], [137, 80, 78, 71, 13, 10, 26, 10])
+  assert.equal(createResultImageFileName('entry/unsafe', 'FS'), 'judging-result-entry-unsafe-FS.png')
 })
 
 test('jump calls parse and format per component in protocol order', () => {
