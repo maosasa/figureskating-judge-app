@@ -13,6 +13,7 @@ import {
   MAX_JUMP_PARTS,
   removeJumpAt,
   replaceJumpAt,
+  setJumpComboBonus,
   setJumpElementAsZero,
   toggleSpinVMark,
 } from './lib/elementParser'
@@ -123,6 +124,10 @@ function formatGoe(value: number): string {
 function formatJumpPartCode(jump: JumpPart): string {
   if (jump.type === 'Eu') return 'Eu'
   return `${jump.rotations}${jump.type}${jump.calls?.edge ?? ''}${jump.calls?.rotation ?? ''}`
+}
+
+function formatScoredElementCode(element: ScoredElement): string {
+  return element.isComboBonus ? `${element.code}+COMBO` : element.code
 }
 
 function formatScheduleDate(entry: CompetitionEntry): string {
@@ -856,6 +861,16 @@ export function App() {
     })
   }
 
+  function toggleComboBonus() {
+    if (!selectedElement || selectedElement.category !== 'JUMP') return
+    try {
+      updateElement(setJumpComboBonus(selectedElement))
+      setEditorError('')
+    } catch (error) {
+      setEditorError(error instanceof Error ? error.message : '+COMBOを反映できませんでした。')
+    }
+  }
+
   function updateGoe(elementId: string, goeGrade: number) {
     scoreEditRevisionRef.current += 1
     setElements((current) =>
@@ -1335,6 +1350,11 @@ export function App() {
                               )}
                           </Fragment>
                         ))}
+                        {selectedElement.isComboBonus && (
+                          <span className="shrink-0 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950">
+                            +COMBO
+                          </span>
+                        )}
                         {pendingEulerAfterJumpCount !== null
                           && selectedElement.jumps.length === 0 && (
                             <button
@@ -1449,6 +1469,31 @@ export function App() {
                           戻す
                         </button>
                       </div>
+                    </div>
+
+                    <div>
+                      {(() => {
+                        const listedJumpCount = selectedElement.jumps.filter(
+                          (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+                        ).length
+                        const canApplyComboBonus = listedJumpCount === 1
+                        return (
+                          <button
+                            type="button"
+                            aria-pressed={selectedElement.isComboBonus}
+                            disabled={!canApplyComboBonus}
+                            onClick={toggleComboBonus}
+                            className={`game-btn w-full rounded-lg border px-3 py-2 text-[11px] font-extrabold disabled:cursor-not-allowed disabled:opacity-40 ${
+                              selectedElement.isComboBonus
+                                ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-btn-yellow'
+                                : 'border-slate-600 bg-slate-700 text-slate-200 hover:bg-slate-600'
+                            }`}
+                            title="2つ目のジャンプが実施されなかった場合の基礎点20%減"
+                          >
+                            +COMBO {selectedElement.isComboBonus ? 'ON' : 'OFF'}（BV −20%）
+                          </button>
+                        )
+                      })()}
                     </div>
 
                     {/* 3行目：ジャンプ種類（T, S, Lo, F, Lz, A, Eu） */}
@@ -1623,7 +1668,7 @@ export function App() {
                 const isSelected = element.id === selectedElement?.id
                 const isRepeatReduced = repeatReducedElementIds.has(element.id)
                 const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
-                const isModified = element.code !== element.plannedCode
+                const isModified = element.code !== element.plannedCode || element.isComboBonus
 
                 return (
                   <div
@@ -1655,7 +1700,7 @@ export function App() {
                                 element.isNv ? 'text-slate-400 line-through' : 'text-slate-900'
                               }`}
                             >
-                              {element.code}
+                              {formatScoredElementCode(element)}
                             </span>
                             {element.isNv && (
                               <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded-md">
