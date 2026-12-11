@@ -40,21 +40,30 @@ body {
 }
 
 [data-result-image-capture] {
+  box-sizing: border-box !important;
   display: flex !important;
   flex: none !important;
   width: 100% !important;
+  max-width: none !important;
   height: auto !important;
   min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
   overflow: visible !important;
 }
 
 [data-result-image-capture] [data-result-image-scroll] {
+  box-sizing: border-box !important;
   display: block !important;
   flex: none !important;
   width: 100% !important;
+  max-width: none !important;
   height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
+  margin: 0 !important;
+  padding: 14px 16px 24px !important;
   overflow: visible !important;
 }
 
