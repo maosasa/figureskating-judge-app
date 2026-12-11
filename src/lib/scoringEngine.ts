@@ -46,6 +46,7 @@ function getBaseAndGoeFactor(
   isSecondHalf: boolean,
   sov: ReadonlyMap<string, SovEntry>,
   isComboBonus = false,
+  repeatReducedJumpIndexes: ReadonlySet<number> = new Set(),
 ): { baseValue: number; goeFactor: number } {
   const parsed = parseElementCode(code, sov)
 
@@ -53,7 +54,14 @@ function getBaseAndGoeFactor(
     if (parsed.jumps.length === 0 || parsed.jumps[0].rotations === 0) {
       return { baseValue: 0, goeFactor: 0 }
     }
-    const jumpValues = parsed.jumps.map((jump) => getJumpCallValues(jump, sov))
+    const jumpValues = parsed.jumps.map((jump, jumpIndex) => {
+      const values = getJumpCallValues(jump, sov)
+      const repeatFactor = repeatReducedJumpIndexes.has(jumpIndex) ? 0.7 : 1
+      return {
+        baseValue: values.baseValue * repeatFactor,
+        goeFactor: values.goeFactor * repeatFactor,
+      }
+    })
     const rawBaseValue = jumpValues.reduce((total, value) => total + value.baseValue, 0)
     const comboReducedBase = isComboBonus ? rawBaseValue * 0.8 : rawBaseValue
     const goeFactor = Math.max(...jumpValues.map((value) => value.goeFactor))
@@ -90,7 +98,7 @@ export function calculateBaseValue(
 export function calculateElementScore(
   element: ScoredElement,
   sov: ReadonlyMap<string, SovEntry> = sovByCode,
-  repeatReduced = false,
+  repeatReducedJumpIndexes: ReadonlySet<number> = new Set(),
 ): ElementScore {
   if (element.isNv) {
     return { baseValue: 0, goeValue: 0, score: 0, repeatReduced: false }
@@ -104,16 +112,14 @@ export function calculateElementScore(
     element.isSecondHalf,
     sov,
     element.isComboBonus,
+    repeatReducedJumpIndexes,
   )
-  const appliedBaseValue = repeatReduced
-    ? roundToTwo(baseValue * 0.8)
-    : baseValue
   const goeValue = roundToTwo(goeFactor * element.goeGrade)
   return {
-    baseValue: appliedBaseValue,
+    baseValue,
     goeValue,
-    score: Math.max(0, roundToTwo(appliedBaseValue + goeValue)),
-    repeatReduced,
+    score: Math.max(0, roundToTwo(baseValue + goeValue)),
+    repeatReduced: repeatReducedJumpIndexes.size > 0,
   }
 }
 
@@ -142,12 +148,12 @@ export function calculateProgramScore(
   if (!Number.isFinite(deductions) || deductions < 0) {
     throw new Error('減点は0以上の数値で指定してください。')
   }
-  const repeatReducedElementIds = getRepeatReducedSoloElementIds(entry, elements)
+  const repeatReducedJumpIndexes = getRepeatReducedJumpIndexes(elements)
   const tes = roundToTwo(elements.reduce(
     (total, element) => total + calculateElementScore(
       element,
       sov,
-      repeatReducedElementIds.has(element.id),
+      repeatReducedJumpIndexes.get(element.id),
     ).score,
     0,
   ))
@@ -161,35 +167,38 @@ export function calculateProgramScore(
   }
 }
 
-export function getRepeatReducedSoloElementIds(
-  entry: CompetitionEntry,
+export function getRepeatReducedJumpIndexes(
   elements: ScoredElement[],
-): ReadonlySet<string> {
-  if (entry.segment !== 'FS') return new Set()
-  const occurrences = new Map<string, { element: ScoredElement; isSolo: boolean }[]>()
+): ReadonlyMap<string, ReadonlySet<number>> {
+  const occurrences = new Map<string, { elementId: string; jumpIndex: number; isInCombo: boolean }[]>()
   for (const element of [...elements].sort((left, right) => left.order - right.order)) {
     if (element.category !== 'JUMP') continue
-    const listedJumps = element.jumps.filter(
-      (jump) => jump.type !== 'Eu' && jump.rotations !== null && jump.rotations >= 3,
-    )
-    for (const jump of listedJumps) {
+    const isInCombo = element.isComboBonus
+      || element.jumpElementKind === 'COMBINATION'
+      || element.jumpElementKind === 'SEQUENCE'
+    element.jumps.forEach((jump, jumpIndex) => {
+      if (jump.type === 'Eu' || jump.rotations === null || jump.rotations <= 0) return
       const code = `${jump.rotations}${jump.type}`
       const group = occurrences.get(code) ?? []
-      group.push({
-        element,
-        isSolo: element.jumpElementKind === 'SOLO' && listedJumps.length === 1,
-      })
+      group.push({ elementId: element.id, jumpIndex, isInCombo })
       occurrences.set(code, group)
-    }
+    })
   }
 
-  const reducedIds = new Set<string>()
+  const reducedIndexes = new Map<string, Set<number>>()
+  const markReduced = ({ elementId, jumpIndex }: { elementId: string; jumpIndex: number }) => {
+    const indexes = reducedIndexes.get(elementId) ?? new Set<number>()
+    indexes.add(jumpIndex)
+    reducedIndexes.set(elementId, indexes)
+  }
   for (const group of occurrences.values()) {
-    if (group.length >= 2 && group[0].isSolo && group[1].isSolo) {
-      reducedIds.add(group[1].element.id)
+    if (group.length >= 3) {
+      group.slice(2).forEach(markReduced)
+    } else if (group.length === 2 && group.every(({ isInCombo }) => !isInCombo)) {
+      markReduced(group[1])
     }
   }
-  return reducedIds
+  return reducedIndexes
 }
 
 function getListedJumps(element: ScoredElement) {

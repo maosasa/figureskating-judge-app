@@ -22,7 +22,7 @@ import {
   calculateFallDeduction,
   calculateProgramScore,
   getDefaultPcs,
-  getRepeatReducedSoloElementIds,
+  getRepeatReducedJumpIndexes,
 } from './lib/scoringEngine'
 import { ensureAnonymousAuth, isFirebaseConfigured } from './lib/firebase'
 import {
@@ -126,8 +126,16 @@ function formatJumpPartCode(jump: JumpPart): string {
   return `${jump.rotations}${jump.type}${jump.calls?.edge ?? ''}${jump.calls?.rotation ?? ''}`
 }
 
-function formatScoredElementCode(element: ScoredElement): string {
-  return element.isComboBonus ? `${element.code}+COMBO` : element.code
+function formatScoredElementCode(
+  element: ScoredElement,
+  repeatReducedJumpIndexes: ReadonlySet<number> = new Set(),
+): string {
+  const code = element.category === 'JUMP' && element.code !== '0'
+    ? element.jumps.map((jump, index) =>
+        `${formatJumpPartCode(jump)}${repeatReducedJumpIndexes.has(index) ? '+REP' : ''}`,
+      ).join('+')
+    : element.code
+  return element.isComboBonus ? `${code}+COMBO` : code
 }
 
 function formatScheduleDate(entry: CompetitionEntry): string {
@@ -266,8 +274,8 @@ export function App() {
     [selectedEntry, elements, pcs, deductions],
   )
 
-  const repeatReducedElementIds = useMemo(
-    () => getRepeatReducedSoloElementIds(selectedEntry, elements),
+  const repeatReducedJumpIndexes = useMemo(
+    () => getRepeatReducedJumpIndexes(elements),
     [selectedEntry, elements],
   )
 
@@ -990,7 +998,7 @@ export function App() {
     ? calculateElementScore(
         selectedElement,
         sovByCode,
-        repeatReducedElementIds.has(selectedElement.id),
+        repeatReducedJumpIndexes.get(selectedElement.id),
       )
     : null
 
@@ -1656,8 +1664,8 @@ export function App() {
             <div ref={tesSectionRef} className="space-y-2.5 lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:row-span-3 lg:min-w-0 lg:min-h-0 lg:scroll-mt-4">
               {elements.map((element) => {
                 const isSelected = element.id === selectedElement?.id
-                const isRepeatReduced = repeatReducedElementIds.has(element.id)
-                const elScore = calculateElementScore(element, sovByCode, isRepeatReduced)
+                const repeatIndexes = repeatReducedJumpIndexes.get(element.id)
+                const elScore = calculateElementScore(element, sovByCode, repeatIndexes)
                 const isModified = element.code !== element.plannedCode || element.isComboBonus
 
                 return (
@@ -1690,7 +1698,7 @@ export function App() {
                                 element.isNv ? 'text-slate-400 line-through' : 'text-slate-900'
                               }`}
                             >
-                              {formatScoredElementCode(element)}
+                              {formatScoredElementCode(element, repeatIndexes)}
                             </span>
                             {element.isNv && (
                               <span className="text-[10px] font-black bg-brandMagenta text-white px-1.5 py-0.5 rounded-md">
@@ -1700,11 +1708,6 @@ export function App() {
                             {element.isSecondHalf && !element.isNv && (
                               <span className="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-md">
                                 x1.1
-                              </span>
-                            )}
-                            {isRepeatReduced && !element.isNv && (
-                              <span className="text-[10px] font-extrabold bg-rose-100 text-brandMagenta px-1.5 py-0.5 rounded-md">
-                                REP (×0.7)
                               </span>
                             )}
                             {isModified && (
@@ -2032,7 +2035,7 @@ export function App() {
                   const elScore = calculateElementScore(
                     el,
                     sovByCode,
-                    repeatReducedElementIds.has(el.id),
+                    repeatReducedJumpIndexes.get(el.id),
                   )
                   return (
                     <div
@@ -2041,7 +2044,9 @@ export function App() {
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-display font-bold text-slate-400">#{el.order}</span>
-                        <span className="font-display font-bold text-slate-800">{el.code}</span>
+                        <span className="font-display font-bold text-slate-800">
+                          {formatScoredElementCode(el, repeatReducedJumpIndexes.get(el.id))}
+                        </span>
                         <span
                           className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
                             el.goeGrade > 0

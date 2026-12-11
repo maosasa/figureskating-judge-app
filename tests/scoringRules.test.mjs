@@ -27,7 +27,7 @@ const [
     calculateElementScore,
     calculateFallDeduction,
     calculateProgramScore,
-    getRepeatReducedSoloElementIds,
+    getRepeatReducedJumpIndexes,
     validateProgramRules,
   },
   { getJumpCallValues },
@@ -449,17 +449,105 @@ test('FS rule checks reject Euler in the combination paired with a sequence', ()
   assert.ok(codes.includes('FS_EULER_COUNT'))
 })
 
-test('second solo repetition of a triple jump receives 80% BV, not reduced GOE', () => {
-  const elements = createValidProgram()
-  elements[4] = createScoredElement('3T', 5)
-  elements[5] = createScoredElement('3T', 6)
-  const entry = { ...seniorEntry, planned_elements: [] }
-  const reduced = getRepeatReducedSoloElementIds(entry, elements)
-  assert.ok(reduced.has(elements[5].id))
-  const score = calculateElementScore({ ...elements[5], goeGrade: 1 }, sovByCode, true)
-  assert.equal(score.baseValue, 3.36)
-  assert.equal(score.goeValue, 0.42)
-  assert.equal(score.score, 3.78)
+test('second solo repetition receives 70% BV and GOE in both segments', () => {
+  const elements = [createScoredElement('3T', 1), createScoredElement('3T', 2)]
+  const repeatIndexes = getRepeatReducedJumpIndexes(elements)
+  assert.equal(repeatIndexes.get(elements[1].id)?.has(0), true)
+  const score = calculateElementScore(
+    { ...elements[1], goeGrade: 1 },
+    sovByCode,
+    repeatIndexes.get(elements[1].id),
+  )
+  assert.equal(score.baseValue, 2.94)
+  assert.equal(score.goeValue, 0.29)
+  assert.equal(score.score, 3.23)
+  assert.equal(score.repeatReduced, true)
+
+  const spEntry = { ...seniorEntry, segment: 'SP', planned_elements: [] }
+  const programScore = calculateProgramScore(
+    spEntry,
+    elements,
+    { co: 8.5, pr: 8.5, ss: 8.5 },
+    0,
+  )
+  assert.equal(programScore.tes, 7.14)
+})
+
+test('+REP is recalculated from saved elements after score restore', () => {
+  const entry = seniorEntry
+  const elements = createScoredElements(entry)
+  elements[0] = createScoredElement('3T', 1, {
+    id: elements[0].id,
+    plannedCode: elements[0].plannedCode,
+  })
+  elements[1] = createScoredElement('3T', 2, {
+    id: elements[1].id,
+    plannedCode: elements[1].plannedCode,
+  })
+  const pcsValues = { co: 8.5, pr: 8.5, ss: 8.5 }
+  const score = calculateProgramScore(entry, elements, pcsValues, 0)
+  const saved = createSavedProgramScore({
+    uid: 'anonymous-test-user',
+    entry,
+    score,
+    elements,
+    pcsValues,
+    deductionExtra: 0,
+  })
+  const restored = parseSavedProgramScore(saved, entry, 'anonymous-test-user')
+  const repeatIndexes = getRepeatReducedJumpIndexes(restored.elements)
+
+  assert.equal(restored.total, score.total)
+  assert.equal(repeatIndexes.get(restored.elements[1].id)?.has(0), true)
+  assert.equal(
+    calculateElementScore(
+      restored.elements[1],
+      sovByCode,
+      repeatIndexes.get(restored.elements[1].id),
+    ).baseValue,
+    2.94,
+  )
+})
+
+test('repeat detection marks jump indexes, respects combinations and ignores Euler', () => {
+  const secondSolo = [createScoredElement('3T', 1), createScoredElement('3T', 2)]
+  assert.deepEqual(
+    [...getRepeatReducedJumpIndexes(secondSolo).get(secondSolo[1].id)],
+    [0],
+  )
+
+  const thirdWithCombination = [
+    createScoredElement('3T+2A', 1),
+    createScoredElement('3T', 2),
+    createScoredElement('3T', 3),
+  ]
+  assert.equal(
+    getRepeatReducedJumpIndexes(thirdWithCombination).get(thirdWithCombination[2].id)?.has(0),
+    true,
+  )
+  assert.equal(getRepeatReducedJumpIndexes(thirdWithCombination).has(thirdWithCombination[1].id), false)
+
+  const oneInCombination = [createScoredElement('3T+2A', 1), createScoredElement('3T', 2)]
+  assert.equal(getRepeatReducedJumpIndexes(oneInCombination).size, 0)
+
+  const comboBonusElement = setJumpComboBonus(createScoredElement('3T', 1), true)
+  const comboBonusPair = [comboBonusElement, createScoredElement('3T', 2)]
+  assert.equal(getRepeatReducedJumpIndexes(comboBonusPair).size, 0)
+
+  const eulers = [
+    createScoredElement('3T+Eu+2A', 1),
+    createScoredElement('3T+Eu+2A', 2),
+    createScoredElement('3F+Eu+2T', 3),
+  ]
+  assert.equal(getRepeatReducedJumpIndexes(eulers).size, 0)
+
+  const beforeEdit = getRepeatReducedJumpIndexes(secondSolo)
+  const afterEdit = getRepeatReducedJumpIndexes([
+    secondSolo[0],
+    replaceJumpAt(secondSolo[1], 0, createJumpPart(3, 'S')),
+  ])
+  assert.equal(beforeEdit.has(secondSolo[1].id), true)
+  assert.equal(afterEdit.size, 0)
 })
 
 test('NV elements score zero and Fall elements add deductions', () => {
