@@ -582,6 +582,9 @@ export function App() {
     ) {
       return
     }
+    if (index === selectedElement.jumps.length && selectedElement.isComboBonus) {
+      updateElement(setJumpComboBonus(selectedElement, false))
+    }
     setSelectedJumpIndex(index)
     const jump = selectedElement.jumps[index]
     setEditorRotation(jump?.rotations ?? null)
@@ -1380,6 +1383,23 @@ export function App() {
                               +追加
                             </button>
                           )}
+                        {selectedElement.jumps.filter(
+                          (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+                        ).length === 1 && (
+                          <button
+                            type="button"
+                            aria-pressed={selectedElement.isComboBonus}
+                            onClick={toggleComboBonus}
+                            className={`shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${
+                              selectedElement.isComboBonus
+                                ? 'border-amber-300 bg-brandYellow text-slate-950'
+                                : 'border-slate-600 bg-slate-700 text-slate-300'
+                            }`}
+                            title="基礎点を20%減らす"
+                          >
+                            +COMBO
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <div className="font-display font-bold text-base text-white truncate">
@@ -1469,31 +1489,6 @@ export function App() {
                           戻す
                         </button>
                       </div>
-                    </div>
-
-                    <div>
-                      {(() => {
-                        const listedJumpCount = selectedElement.jumps.filter(
-                          (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
-                        ).length
-                        const canApplyComboBonus = listedJumpCount === 1
-                        return (
-                          <button
-                            type="button"
-                            aria-pressed={selectedElement.isComboBonus}
-                            disabled={!canApplyComboBonus}
-                            onClick={toggleComboBonus}
-                            className={`game-btn w-full rounded-lg border px-3 py-2 text-[11px] font-extrabold disabled:cursor-not-allowed disabled:opacity-40 ${
-                              selectedElement.isComboBonus
-                                ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-btn-yellow'
-                                : 'border-slate-600 bg-slate-700 text-slate-200 hover:bg-slate-600'
-                            }`}
-                            title="2つ目のジャンプが実施されなかった場合の基礎点20%減"
-                          >
-                            +COMBO {selectedElement.isComboBonus ? 'ON' : 'OFF'}（BV −20%）
-                          </button>
-                        )
-                      })()}
                     </div>
 
                     {/* 3行目：ジャンプ種類（T, S, Lo, F, Lz, A, Eu） */}
