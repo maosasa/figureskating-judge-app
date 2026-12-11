@@ -209,9 +209,10 @@ export function App() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const resultImageRootRef = useRef<HTMLDivElement | null>(null)
   const resultImageGenerationLockRef = useRef(false)
+  const judgeHeaderRef = useRef<HTMLElement | null>(null)
   const tesSectionRef = useRef<HTMLDivElement | null>(null)
   const pcsSectionRef = useRef<HTMLDivElement | null>(null)
-  const programmaticSectionScrollRef = useRef<'TES' | 'PCS' | null>(null)
+  const programmaticSectionScrollRef = useRef<{ section: 'TES' | 'PCS'; targetTop: number } | null>(null)
   const programmaticElementScrollRef = useRef<{ elementId: string; targetTop: number } | null>(null)
   const elementCardRefs = useRef(new Map<string, HTMLDivElement>())
 
@@ -493,43 +494,52 @@ export function App() {
     setSubmitError(null)
   }
 
+  function scrollToSection(section: 'TES' | 'PCS') {
+    const target = section === 'TES' ? tesSectionRef.current : pcsSectionRef.current
+    const header = judgeHeaderRef.current
+    if (!target || !header) return
+
+    programmaticSectionScrollRef.current = null
+    programmaticElementScrollRef.current = null
+    setActiveSection(section)
+    const isDesktop = window.matchMedia('(min-width: 1024px)').matches
+    const container = isDesktop ? null : scrollContainerRef.current
+    if (!isDesktop && !container) return
+
+    requestAnimationFrame(() => {
+      const headerRect = header.getBoundingClientRect()
+      const targetRect = target.getBoundingClientRect()
+      if (isDesktop) {
+        const headerOffset = Math.max(0, headerRect.height)
+        const targetTop = Math.max(0, window.scrollY + targetRect.top - headerOffset - 8)
+        window.scrollTo({ top: targetTop, behavior: 'smooth' })
+        return
+      }
+
+      if (!container) return
+      const containerRect = container.getBoundingClientRect()
+      const headerOverlap = Math.max(0, headerRect.bottom - containerRect.top)
+      const targetTop = Math.max(
+        0,
+        Math.min(
+          container.scrollHeight - container.clientHeight,
+          container.scrollTop + targetRect.top - containerRect.top - headerOverlap - 8,
+        ),
+      )
+      if (Math.abs(container.scrollTop - targetTop) <= 1) {
+        return
+      }
+      programmaticSectionScrollRef.current = { section, targetTop }
+      container.scrollTo({ top: targetTop, behavior: 'smooth' })
+    })
+  }
+
   function scrollToTes() {
-    if (window.matchMedia('(min-width: 1024px)').matches) {
-      cancelProgrammaticScroll()
-      setActiveSection('TES')
-      tesSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
-    scrollContainerToSection('TES')
+    scrollToSection('TES')
   }
 
   function scrollToPcs() {
-    if (window.matchMedia('(min-width: 1024px)').matches) {
-      cancelProgrammaticScroll()
-      setActiveSection('PCS')
-      pcsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      return
-    }
-    scrollContainerToSection('PCS')
-  }
-
-  function scrollContainerToSection(section: 'TES' | 'PCS') {
-    programmaticElementScrollRef.current = null
-    programmaticSectionScrollRef.current = section
-    requestAnimationFrame(() => {
-      const container = scrollContainerRef.current
-      if (!container) {
-        programmaticSectionScrollRef.current = null
-        return
-      }
-      const targetTop = section === 'TES' ? 0 : container.scrollHeight - container.clientHeight
-      if (Math.abs(container.scrollTop - targetTop) <= 1) {
-        programmaticSectionScrollRef.current = null
-        setActiveSection(section)
-        return
-      }
-      container.scrollTo({ top: targetTop, behavior: 'smooth' })
-    })
+    scrollToSection('PCS')
   }
 
   function scrollToElementCard(elementId: string) {
@@ -571,12 +581,9 @@ export function App() {
     if (!container || !pcsEl) return
     const programmaticSection = programmaticSectionScrollRef.current
     if (programmaticSection) {
-      const reachedTarget = programmaticSection === 'TES'
-        ? container.scrollTop <= 1
-        : container.scrollTop + container.clientHeight >= container.scrollHeight - 1
-      if (reachedTarget) {
+      if (Math.abs(container.scrollTop - programmaticSection.targetTop) <= 2) {
         programmaticSectionScrollRef.current = null
-        setActiveSection(programmaticSection)
+        setActiveSection(programmaticSection.section)
       }
       return
     }
@@ -1371,7 +1378,7 @@ export function App() {
       {screen === 'judge' && (
         <div className="flex-1 flex flex-col overflow-hidden lg:grid lg:grid-cols-12 lg:grid-rows-[auto_auto_auto] lg:content-start lg:gap-6 lg:overflow-visible lg:px-8 lg:py-6">
           {/* 上部固定ダークヘッダー */}
-          <header className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
+          <header ref={judgeHeaderRef} className="bg-slate-900 text-white px-3 pt-2.5 pb-2.5 rounded-b-[24px] shadow-xl shrink-0 z-20 space-y-2 lg:col-start-1 lg:col-span-5 lg:row-start-1 lg:sticky lg:top-4 lg:self-start lg:rounded-3xl lg:p-5 lg:shadow-game-lg">
             {/* 1段目：戻る・選手名・リアルタイム合計スコア */}
             <div className="flex items-center justify-between gap-1.5">
               <button
