@@ -119,6 +119,7 @@ ISUの Scale of Values（SOV）を格納する。アプリ起動時に全件取�
   "planned_code": "4Lz+3T",
   "actual_code": "4Lz+2T",
   "jump_element_kind": "COMBINATION",
+  "isComboBonus": true,
   "is_modified": true,
   "is_second_half": false,
   "base_value": 12.80,
@@ -127,6 +128,7 @@ ISUの Scale of Values（SOV）を格納する。アプリ起動時に全件取�
   "element_score": 13.95
 }
 ```
+採点済み要素では `isComboBonus` が `true` の場合に実施ジャンプの基礎点とGOE係数へ20%減を適用する。このフィールドがない既存データは `false` として読み込み、保存データとの後方互換を保つ。
 
 ---
 
