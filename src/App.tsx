@@ -2411,6 +2411,33 @@ export function App() {
                   )
                 })}
               </div>
+              <div className="border-t border-sky-100 pt-3 space-y-2">
+                <h4 className="px-1 text-[11px] font-extrabold text-slate-700">PCS内訳</h4>
+                {pcsOptions.map((item) => (
+                  <div
+                    key={item.key}
+                    className="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-2xl text-xs"
+                  >
+                    <span className="min-w-0">
+                      <strong className="font-extrabold text-slate-700">{item.code}</strong>
+                      <span className="ml-1 text-[10px] font-medium text-slate-500">
+                        ({item.subLabel})
+                      </span>
+                    </span>
+                    <span className="font-display font-bold text-slate-900">
+                      {formatScore(pcs[item.key])}
+                    </span>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between rounded-2xl bg-sky-50 px-3 py-2 text-xs">
+                  <span className="font-extrabold text-slate-700">
+                    PCS合計 <span className="font-bold text-[10px]">（係数 ×{selectedEntry.pcs_factor}）</span>
+                  </span>
+                  <span className="font-display font-bold text-slate-900">
+                    {formatScore(score.pcs)}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* アクションボタン */}
