@@ -1612,9 +1612,8 @@ export function App() {
                   <div className="space-y-1.5">
                     {selectedElement.category === 'SPIN' && selectedSpinType && (
                       <>
-                        <div>
-                          <div className="mb-1 text-[9px] font-bold text-slate-400">姿勢</div>
-                          <div className="grid grid-cols-5 gap-1">
+                        <div className="flex items-center gap-1">
+                          <div className="grid min-w-0 flex-1 grid-cols-5 gap-1">
                             {SPIN_POSTURES.map((posture) => (
                               <button
                                 key={posture}
@@ -1630,6 +1629,40 @@ export function App() {
                                 {posture}
                               </button>
                             ))}
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1 border-l border-slate-700 pl-1">
+                            <button
+                              type="button"
+                              onClick={toggleNv}
+                              className={`game-btn rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
+                                selectedElement.isNv
+                                  ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                              }`}
+                              title="No Value (無効要素 0点)"
+                            >
+                              NV
+                            </button>
+                            <button
+                              type="button"
+                              aria-pressed={selectedElement.vMark}
+                              disabled={!selectedSpinVAllowed}
+                              onClick={() => updateElement(toggleSpinVMark(selectedElement))}
+                              className={`game-btn rounded-lg border px-1.5 py-1.5 text-[10px] font-extrabold disabled:cursor-not-allowed disabled:opacity-35 ${
+                                selectedElement.vMark
+                                  ? 'border-orange-400 bg-brandOrange text-white'
+                                  : 'border-slate-600 bg-slate-700 text-slate-300'
+                              }`}
+                            >
+                              V
+                            </button>
+                            <button
+                              type="button"
+                              onClick={resetSelectedElement}
+                              className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-1.5 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                            >
+                              戻す
+                            </button>
                           </div>
                         </div>
                         <div>
@@ -1682,42 +1715,44 @@ export function App() {
                           )
                         })}
                       </div>
-                      <div className="flex items-center gap-1 shrink-0 pl-0.5 border-l border-slate-700">
+                      {selectedElement.category === 'SPIN' ? (
                         <button
                           type="button"
-                          onClick={toggleNv}
-                          className={`game-btn text-[10px] font-black px-1.5 py-1.5 rounded-lg border ${
-                            selectedElement.isNv
-                              ? 'bg-brandMagenta text-white border-rose-400 shadow-btn-magenta'
-                              : 'bg-slate-700 text-slate-300 border-slate-600 hover:bg-slate-600'
-                          }`}
-                          title="No Value (無効要素 0点)"
+                          onClick={() => setIsLevelDrawerOpen(true)}
+                          className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
                         >
-                          NV
+                          レベル判定
                         </button>
-                        {selectedElement.category === 'SPIN' && (
+                      ) : (
+                        <>
                           <button
                             type="button"
-                            aria-pressed={selectedElement.vMark}
-                            disabled={!selectedSpinVAllowed}
-                            onClick={() => updateElement(toggleSpinVMark(selectedElement))}
-                            className={`game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg border disabled:cursor-not-allowed disabled:opacity-35 ${
-                              selectedElement.vMark
-                                ? 'bg-brandOrange text-white border-orange-400'
-                                : 'bg-slate-700 text-slate-300 border-slate-600'
-                            }`}
+                            onClick={() => setIsLevelDrawerOpen(true)}
+                            className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-2 py-1.5 text-[10px] font-extrabold text-white hover:bg-slate-600"
                           >
-                            V
+                            レベル判定
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={resetSelectedElement}
-                          className="game-btn text-[10px] font-extrabold px-1.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-300 border border-slate-600"
-                        >
-                          戻す
-                        </button>
-                      </div>
+                          <button
+                            type="button"
+                            onClick={toggleNv}
+                            className={`game-btn shrink-0 rounded-lg border px-1.5 py-1.5 text-[10px] font-black ${
+                              selectedElement.isNv
+                                ? 'border-rose-400 bg-brandMagenta text-white shadow-btn-magenta'
+                                : 'border-slate-600 bg-slate-700 text-slate-300 hover:bg-slate-600'
+                            }`}
+                            title="No Value (無効要素 0点)"
+                          >
+                            NV
+                          </button>
+                          <button
+                            type="button"
+                            onClick={resetSelectedElement}
+                            className="game-btn shrink-0 rounded-lg border border-slate-600 bg-slate-700 px-1.5 py-1.5 text-[10px] font-extrabold text-sky-300 hover:bg-slate-600"
+                          >
+                            戻す
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
