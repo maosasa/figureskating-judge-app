@@ -195,6 +195,7 @@ export function createScoredElement(
     isNv: false,
     isFall: false,
     jumps: parsed.jumps,
+    isComboBonus: false,
     jumpElementKind: parsed.category === 'JUMP'
       ? parsed.jumps.filter((jump) => jump.type !== 'Eu').length > 1
         ? 'COMBINATION'
@@ -231,11 +232,33 @@ function withJumpParts(element: ScoredElement, jumps: JumpPart[]): ScoredElement
   if (element.category !== 'JUMP') throw new Error('ジャンプ要素以外は編集できません。')
   const code = formatJumpSequence(jumps)
   parseElementCode(code)
-  const listedJumpCount = jumps.filter((jump) => jump.type !== 'Eu').length
+  const listedJumpCount = jumps.filter(
+    (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+  ).length
   const jumpElementKind: JumpElementKind = listedJumpCount < 2
     ? 'SOLO'
     : element.jumpElementKind === 'SEQUENCE' ? 'SEQUENCE' : 'COMBINATION'
-  return { ...element, code, jumps, jumpElementKind }
+  return {
+    ...element,
+    code,
+    jumps,
+    jumpElementKind,
+    isComboBonus: listedJumpCount === 1 && element.isComboBonus,
+  }
+}
+
+export function setJumpComboBonus(
+  element: ScoredElement,
+  enabled = !element.isComboBonus,
+): ScoredElement {
+  if (element.category !== 'JUMP') throw new Error('+COMBOはジャンプ要素にのみ設定できます。')
+  const listedJumpCount = element.jumps.filter(
+    (jump) => jump.type !== 'Eu' && jump.rotations !== 0,
+  ).length
+  if (enabled && listedJumpCount !== 1) {
+    throw new Error('+COMBOはジャンプが1つの要素にのみ設定できます。')
+  }
+  return { ...element, isComboBonus: enabled }
 }
 
 export function setJumpElementAsZero(element: ScoredElement): ScoredElement {
@@ -245,6 +268,7 @@ export function setJumpElementAsZero(element: ScoredElement): ScoredElement {
     code: '0',
     jumps: [{ rotations: 0, type: 'T' }],
     jumpElementKind: 'SOLO',
+    isComboBonus: false,
     goeGrade: 0,
   }
 }

@@ -45,6 +45,7 @@ function getBaseAndGoeFactor(
   code: string,
   isSecondHalf: boolean,
   sov: ReadonlyMap<string, SovEntry>,
+  isComboBonus = false,
 ): { baseValue: number; goeFactor: number } {
   const parsed = parseElementCode(code, sov)
 
@@ -54,9 +55,11 @@ function getBaseAndGoeFactor(
     }
     const jumpValues = parsed.jumps.map((jump) => getJumpCallValues(jump, sov))
     const rawBaseValue = jumpValues.reduce((total, value) => total + value.baseValue, 0)
+    const comboReducedBase = isComboBonus ? rawBaseValue * 0.8 : rawBaseValue
+    const goeFactor = Math.max(...jumpValues.map((value) => value.goeFactor))
     return {
-      baseValue: roundToTwo(isSecondHalf ? rawBaseValue * 1.1 : rawBaseValue),
-      goeFactor: Math.max(...jumpValues.map((value) => value.goeFactor)),
+      baseValue: roundToTwo(isSecondHalf ? comboReducedBase * 1.1 : comboReducedBase),
+      goeFactor: roundToTwo(isComboBonus ? goeFactor * 0.8 : goeFactor),
     }
   }
 
@@ -96,7 +99,12 @@ export function calculateElementScore(
     throw new Error(`GOEは-5〜+5の整数で指定してください: ${element.goeGrade}`)
   }
   const code = getElementCode(element)
-  const { baseValue, goeFactor } = getBaseAndGoeFactor(code, element.isSecondHalf, sov)
+  const { baseValue, goeFactor } = getBaseAndGoeFactor(
+    code,
+    element.isSecondHalf,
+    sov,
+    element.isComboBonus,
+  )
   const appliedBaseValue = repeatReduced
     ? roundToTwo(baseValue * 0.8)
     : baseValue
