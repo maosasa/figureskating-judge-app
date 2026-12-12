@@ -2117,31 +2117,31 @@
     },
     {
      "order": 2,
-     "default_code": "3Lo",
+     "default_code": "4F",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 3,
-     "default_code": "3F",
+     "default_code": "3Lo",
      "category": "JUMP",
      "is_second_half": false
     },
     {
      "order": 4,
+     "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": true
+    },
+    {
+     "order": 5,
      "default_code": "FCSp4",
      "category": "SPIN",
      "is_second_half": false
     },
     {
-     "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
-    },
-    {
      "order": 6,
-     "default_code": "3Lz+Eu+3S+2A",
+     "default_code": "3Lz+3T+2A",
      "category": "JUMP",
      "is_second_half": true
     },
@@ -2159,21 +2159,21 @@
     },
     {
      "order": 9,
+     "default_code": "StSq4",
+     "category": "STEP",
+     "is_second_half": false
+    },
+    {
+     "order": 10,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 10,
+     "order": 11,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
-    },
-    {
-     "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
     }
    ]
   },
@@ -2246,21 +2246,21 @@
     },
     {
      "order": 9,
+     "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": true
+    },
+    {
+     "order": 10,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 10,
+     "order": 11,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
-    },
-    {
-     "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
     }
    ]
   },
@@ -2309,27 +2309,27 @@
     },
     {
      "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
-    },
-    {
-     "order": 6,
      "default_code": "3Lz+2A+2A",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 7,
+     "order": 6,
      "default_code": "3Lz",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 8,
+     "order": 7,
      "default_code": "3F",
      "category": "JUMP",
      "is_second_half": true
+    },
+    {
+     "order": 8,
+     "default_code": "StSq4",
+     "category": "STEP",
+     "is_second_half": false
     },
     {
      "order": 9,
@@ -2339,15 +2339,15 @@
     },
     {
      "order": 10,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
-     "order": 11,
      "default_code": "CCoSp4",
      "category": "SPIN",
      "is_second_half": true
+    },
+    {
+     "order": 11,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   },
@@ -2396,9 +2396,9 @@
     },
     {
      "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
+     "default_code": "ChSq1",
+     "category": "CHOREO",
+     "is_second_half": true
     },
     {
      "order": 6,
@@ -2408,33 +2408,33 @@
     },
     {
      "order": 7,
+     "default_code": "StSq4",
+     "category": "STEP",
+     "is_second_half": false
+    },
+    {
+     "order": 8,
      "default_code": "3Lz+2A+2A",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 8,
+     "order": 9,
      "default_code": "3Lz",
      "category": "JUMP",
      "is_second_half": true
     },
     {
-     "order": 9,
-     "default_code": "ChSq1",
-     "category": "CHOREO",
-     "is_second_half": true
-    },
-    {
      "order": 10,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
-     "is_second_half": false
-    },
-    {
-     "order": 11,
      "default_code": "CCoSp4",
      "category": "SPIN",
      "is_second_half": true
+    },
+    {
+     "order": 11,
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   },
@@ -2477,15 +2477,15 @@
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
+     "default_code": "FSSp4",
      "category": "SPIN",
      "is_second_half": false
     },
     {
      "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
+     "default_code": "ChSq1",
+     "category": "CHOREO",
+     "is_second_half": true
     },
     {
      "order": 6,
@@ -2507,21 +2507,21 @@
     },
     {
      "order": 9,
-     "default_code": "ChSq1",
-     "category": "CHOREO",
+     "default_code": "CCoSp4",
+     "category": "SPIN",
      "is_second_half": true
     },
     {
      "order": 10,
-     "default_code": "ChSp1",
-     "category": "CHOREO",
+     "default_code": "StSq4",
+     "category": "STEP",
      "is_second_half": false
     },
     {
      "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
+     "default_code": "ChSp1",
+     "category": "CHOREO",
+     "is_second_half": false
     }
    ]
   },
@@ -2564,21 +2564,21 @@
     },
     {
      "order": 4,
-     "default_code": "FCSp4",
+     "default_code": "FSSp4",
      "category": "SPIN",
      "is_second_half": false
     },
     {
      "order": 5,
-     "default_code": "StSq4",
-     "category": "STEP",
-     "is_second_half": false
+     "default_code": "CCoSp4",
+     "category": "SPIN",
+     "is_second_half": true
     },
     {
      "order": 6,
-     "default_code": "3F+3T+2A",
-     "category": "JUMP",
-     "is_second_half": true
+     "default_code": "StSq4",
+     "category": "STEP",
+     "is_second_half": false
     },
     {
      "order": 7,
@@ -2588,27 +2588,27 @@
     },
     {
      "order": 8,
-     "default_code": "3Lz",
+     "default_code": "3S+3T+2A",
      "category": "JUMP",
      "is_second_half": true
     },
     {
      "order": 9,
+     "default_code": "3F",
+     "category": "JUMP",
+     "is_second_half": true
+    },
+    {
+     "order": 10,
      "default_code": "ChSq1",
      "category": "CHOREO",
      "is_second_half": true
     },
     {
-     "order": 10,
+     "order": 11,
      "default_code": "ChSp1",
      "category": "CHOREO",
      "is_second_half": false
-    },
-    {
-     "order": 11,
-     "default_code": "CCoSp4",
-     "category": "SPIN",
-     "is_second_half": true
     }
    ]
   },
